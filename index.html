@@ -1,0 +1,1944 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<meta name="description" content="Relevo: el cuadrante de turnos de tu bar o restaurante, hecho solo. Gratis, sin registro y sin instalar. Tus datos se quedan en tu móvil.">
+<meta name="theme-color" content="#1f4fd1">
+<meta property="og:title" content="Relevo · cuadrante de turnos">
+<meta property="og:description" content="Mete a tu equipo y sus horas, pulsa un botón y el cuadrante sale solo. Gratis y sin registro.">
+<meta property="og:image" content="icons/og.png">
+<meta property="og:type" content="website">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Relevo">
+<style>.site-foot{text-align:center;padding:0 16px 28px;font-size:12px}.site-foot a{color:var(--muted)}</style>
+</head><body>
+<title>Relevo · cuadrante de turnos</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f4fd1'/%3E%3Crect x='11' y='20' width='31' height='10' rx='5' fill='%23ffffff'/%3E%3Crect x='22' y='34' width='31' height='10' rx='5' fill='%23f5b83d'/%3E%3C/svg%3E">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one-screen planning tool. Sticky header with week navigation, tab bar, then wide grids (days across) inside horizontally scrolling panels. */
+:root {
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --panel-2: #eef1f6;
+  --fg: #182230;
+  --muted: #5d6b7e;
+  --line: #d6dce6;
+  --accent: #1f4fd1;
+  --accent-ink: #ffffff;
+  --accent-soft: #e4eafc;
+  --ok: #1d8a5a;
+  --ok-soft: #dff3e8;
+  --warn: #b8731a;
+  --warn-soft: #fbeedb;
+  --bad: #c43d3d;
+  --bad-soft: #fbe3e3;
+  --free-soft: #fff4bf;
+  --free-ink: #7a6410;
+  --chip: #eaf0ff;
+  --chip-ink: #1b3c9a;
+  --shadow: 0 1px 2px rgba(20,30,50,.06), 0 6px 20px -12px rgba(20,30,50,.25);
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161e; --panel: #181f2a; --panel-2: #1f2834; --fg: #e8edf5; --muted: #98a4b6; --line: #2b3545;
+    --accent: #6f8ffb; --accent-ink: #0d1424; --accent-soft: #223058;
+    --ok: #4ccb8e; --ok-soft: #173a2b; --warn: #e3a44a; --warn-soft: #3d2e14; --bad: #f07272; --bad-soft: #44201f;
+    --free-soft: #3a3416; --free-ink: #e2cc6a;
+    --chip: #253457; --chip-ink: #c9d6ff; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -14px rgba(0,0,0,.8);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161e; --panel: #181f2a; --panel-2: #1f2834; --fg: #e8edf5; --muted: #98a4b6; --line: #2b3545;
+  --accent: #6f8ffb; --accent-ink: #0d1424; --accent-soft: #223058;
+  --ok: #4ccb8e; --ok-soft: #173a2b; --warn: #e3a44a; --warn-soft: #3d2e14; --bad: #f07272; --bad-soft: #44201f;
+  --free-soft: #3a3416; --free-ink: #e2cc6a;
+  --chip: #253457; --chip-ink: #c9d6ff; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -14px rgba(0,0,0,.8);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.45; margin: 0; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+h2 { font-size: 16px; font-weight: 700; }
+.num { font-variant-numeric: tabular-nums; }
+
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+.topbar-in { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 10px 0; max-width: 1400px; margin: 0 auto; }
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 15px; flex: none; }
+.brand-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tabs { display: flex; gap: 2px; overflow-x: auto; margin-top: 8px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; color: var(--muted); font-weight: 500; white-space: nowrap; border-radius: 6px 6px 0 0; }
+.tab:hover { color: var(--fg); background: var(--panel-2); }
+.tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+
+main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 40px; max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+
+.banner { padding: 10px 14px; border-radius: var(--radius); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.banner.info { background: var(--accent-soft); color: var(--fg); }
+.banner.warn { background: var(--warn-soft); color: var(--fg); }
+.banner.bad { background: var(--bad-soft); color: var(--fg); }
+
+.weeknav { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.weeknav-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.weektitle { font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+.weeknav-right { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 7px 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; line-height: 1.2; }
+.btn:hover { background: var(--panel-2); }
+.btn:focus-visible, .tab:focus-visible, input:focus-visible, select:focus-visible, .chipbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--bad); }
+.btn.icon { padding: 7px 9px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.small { padding: 4px 8px; font-size: 12px; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.panel-body { padding: 14px; }
+.scroller { overflow-x: auto; }
+
+table.grid { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 760px; }
+table.grid th, table.grid td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); vertical-align: top; text-align: left; }
+table.grid th:last-child, table.grid td:last-child { border-right: 0; }
+table.grid tbody tr:last-child td, table.grid tbody tr:last-child th { border-bottom: 0; }
+table.grid thead th { background: var(--panel-2); padding: 8px 10px; font-weight: 600; font-size: 12px; color: var(--muted); position: sticky; top: 0; }
+table.grid thead th.today { color: var(--accent); }
+table.grid thead th .dnum { font-family: var(--font-display); font-size: 16px; color: var(--fg); display: block; font-weight: 700; }
+table.grid thead th.today .dnum { color: var(--accent); }
+table.grid th.rowhead { background: var(--panel-2); padding: 10px; width: 130px; min-width: 130px; font-weight: 600; position: sticky; left: 0; z-index: 1; }
+table.grid th.rowhead small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; }
+table.grid td { padding: 8px; min-width: 100px; }
+td.closed { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--panel-2) 6px 8px); }
+table.grid tfoot th, table.grid tfoot td { background: var(--panel-2); border-top: 1px solid var(--line); border-bottom: 0; padding: 8px 10px; font-size: 12px; color: var(--muted); }
+
+.cell { display: flex; flex-direction: column; gap: 6px; min-height: 64px; }
+.cellhead { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.count { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--panel-2); color: var(--muted); }
+.count.ok { background: var(--ok-soft); color: var(--ok); }
+.count.short { background: var(--bad-soft); color: var(--bad); }
+.count.over { background: var(--warn-soft); color: var(--warn); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; background: var(--chip); color: var(--chip-ink); border-radius: 6px; padding: 3px 4px 3px 8px; font-size: 12px; font-weight: 500; max-width: 100%; }
+.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip small { font-weight: 400; opacity: .8; }
+.chip.conflict { background: var(--bad-soft); color: var(--bad); }
+.chip button { border: 0; background: transparent; color: inherit; padding: 0 4px; border-radius: 4px; font-size: 13px; line-height: 1; opacity: .7; }
+.chip button:hover { opacity: 1; background: rgba(0,0,0,.08); }
+select.addsel { width: 100%; border: 1px dashed var(--line); background: transparent; border-radius: 6px; padding: 4px 6px; font-size: 12px; color: var(--muted); }
+select.addsel:hover { border-color: var(--accent); color: var(--fg); }
+
+.chipbtn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 500; color: var(--fg); font-variant-numeric: tabular-nums; }
+.chipbtn:hover { border-color: var(--accent); }
+.chipbtn.off { background: var(--bad-soft); color: var(--bad); border-color: transparent; text-decoration: line-through; }
+.chipbtn.day { padding: 4px 6px; color: var(--muted); }
+.chipbtn.day.off { text-decoration: none; }
+.avail-cell { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+input.need { width: 64px; text-align: center; border: 1px solid var(--line); border-radius: 6px; padding: 6px; background: var(--panel); font-size: 15px; font-weight: 600; }
+input.need.zero { color: var(--muted); font-weight: 400; }
+
+/* weekly person table */
+table.wk td { min-width: 150px; padding: 6px; }
+table.wk td.free { background: var(--free-soft); }
+table.wk td.conflict { box-shadow: inset 3px 0 0 var(--bad); }
+table.wk td.total { min-width: 80px; text-align: right; font-weight: 700; font-size: 15px; vertical-align: middle; }
+table.wk td.total.lvl-ok { color: var(--ok); } table.wk td.total.lvl-under { color: var(--accent); } table.wk td.total.lvl-warn { color: var(--warn); background: var(--warn-soft); } table.wk td.total.lvl-bad { color: var(--bad); background: var(--bad-soft); }
+.ranges { display: grid; gap: 3px; }
+.rng { display: flex; align-items: center; gap: 3px; }
+.rng .sep { color: var(--muted); font-size: 11px; }
+input.tm { width: 50px; border: 1px solid transparent; border-radius: 5px; padding: 3px 4px; background: var(--panel); font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+input.tm:hover, input.tm:focus { border-color: var(--line); }
+input.tm.err { border-color: var(--bad); color: var(--bad); }
+td.free input.tm { background: transparent; }
+.rng button { border: 0; background: transparent; color: var(--muted); padding: 0 4px; font-size: 14px; line-height: 1; border-radius: 4px; }
+.rng button:hover { color: var(--bad); background: rgba(0,0,0,.06); }
+.rngfoot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); min-height: 20px; }
+.rngfoot .free-lbl { color: var(--free-ink); font-weight: 600; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.rngfoot button { border: 1px dashed var(--line); background: transparent; color: var(--muted); border-radius: 5px; padding: 1px 7px; font-size: 12px; }
+.rngfoot button:hover { border-color: var(--accent); color: var(--accent); }
+.delta { font-size: 12px; font-weight: 600; }
+.delta.ok { color: var(--ok); } .delta.under { color: var(--accent); } .delta.warn { color: var(--warn); } .delta.bad { color: var(--bad); }
+
+.summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.emp { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; background: var(--panel); }
+.emp.lvl-warn { background: var(--warn-soft); border-color: var(--warn); }
+.emp.lvl-bad { background: var(--bad-soft); border-color: var(--bad); }
+.emp.lvl-ok { border-color: var(--ok); }
+.emp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.emp-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emp-hours { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.emp-hours b { color: var(--fg); font-size: 15px; }
+.bar { height: 6px; border-radius: 999px; background: var(--panel-2); overflow: hidden; position: relative; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 999px; }
+.bar i.warn { background: var(--warn); } .bar i.bad { background: var(--bad); } .bar i.under { opacity: .65; } .bar i.ok { background: var(--ok); }
+.emp-shifts { font-size: 12px; color: var(--muted); }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.legend i.ok { background: var(--ok); } .legend i.under { background: var(--accent); opacity: .65; } .legend i.warn { background: var(--warn); } .legend i.bad { background: var(--bad); } .legend i.free { background: var(--free-soft); border: 1px solid var(--free-ink); }
+
+.issues { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.issues li { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+.issues li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--warn); }
+.issues li.bad::before { background: var(--bad); }
+.issues li.ok::before { background: var(--ok); }
+
+/* timeline */
+.daysel { display: flex; gap: 4px; flex-wrap: wrap; }
+.daysel button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 9px; font-size: 12px; font-weight: 500; }
+.daysel button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tl { min-width: 640px; display: grid; grid-template-columns: 130px 1fr; font-size: 12px; }
+.tl > div { border-bottom: 1px solid var(--line); min-height: 34px; }
+.tl .lbl { padding: 8px 10px; font-weight: 600; background: var(--panel-2); position: sticky; left: 0; z-index: 1; display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tl .lbl small { color: var(--muted); font-weight: 400; }
+.tl .track { position: relative; padding: 5px 0; }
+.tl .ticks { position: absolute; inset: 0; pointer-events: none; }
+.tl .tick { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--line); }
+.tl .tick span { position: absolute; top: 4px; left: 4px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tl .hours { min-height: 26px; background: var(--panel-2); }
+.tl .bar2 { position: absolute; top: 5px; height: 24px; border-radius: 6px; background: var(--chip); color: var(--chip-ink); font-weight: 500; padding: 0 8px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.tl .bar2.conflict { background: var(--bad-soft); color: var(--bad); }
+.tl .blk { position: absolute; top: 2px; bottom: 2px; background: var(--accent-soft); opacity: .55; border-radius: 4px; }
+.tl .cov { position: absolute; top: 5px; height: 24px; display: grid; place-items: center; font-weight: 600; font-variant-numeric: tabular-nums; border-right: 1px solid var(--panel); }
+.tl .cov.c0 { background: var(--bad-soft); color: var(--bad); }
+.tl .cov.c1 { background: var(--accent-soft); color: var(--fg); }
+.tl .cov.c2 { background: var(--accent); color: var(--accent-ink); opacity: .75; }
+.tl .cov.c3 { background: var(--accent); color: var(--accent-ink); }
+.tl .cov.short { outline: 2px solid var(--bad); outline-offset: -2px; }
+
+.form-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+.field { display: grid; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
+.field input, .field select { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--panel); font-size: 14px; color: var(--fg); min-width: 0; }
+.field input[type="number"] { width: 110px; }
+
+table.list { width: 100%; border-collapse: collapse; }
+table.list th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+table.list td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.list tr:last-child td { border-bottom: 0; }
+table.list input[type="text"], table.list input[type="number"], table.list input[type="time"] { border: 1px solid transparent; border-radius: 6px; padding: 6px 8px; background: transparent; width: 100%; min-width: 60px; }
+table.list input:hover, table.list input:focus { border-color: var(--line); background: var(--panel); }
+table.list input[type="number"] { width: 80px; }
+table.list input[type="time"] { width: 120px; }
+.pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); color: var(--muted); }
+.pill.on { background: var(--ok-soft); color: var(--ok); }
+.muted { color: var(--muted); }
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); display: grid; gap: 6px; justify-items: center; }
+.empty b { color: var(--fg); font-family: var(--font-display); font-size: 15px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .tabs { flex-wrap: wrap; overflow-x: visible; } }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 13px; box-shadow: var(--shadow); z-index: 20; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; }
+body.ro .edit-only { display: none !important; }
+body.ro input.need, body.ro .chipbtn, body.ro select.addsel, body.ro table.list input, body.ro input.tm { pointer-events: none; }
+body.ro .chip button, body.ro .rng button, body.ro .rngfoot button { display: none; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+/* v2: availability presets, custom ranges, events, load */
+.chipbtn.pre { color: var(--muted); }
+.chipbtn.pre.on { background: var(--bad-soft); color: var(--bad); border-color: transparent; font-weight: 600; }
+.chipbtn.pre:disabled { opacity: .45; cursor: default; }
+.avail-cell { gap: 3px; min-width: 150px; }
+.unr { display: flex; align-items: center; gap: 2px; width: 100%; }
+.unr input.tm { background: var(--bad-soft); color: var(--bad); width: 48px; }
+.unr .sep { color: var(--muted); font-size: 11px; }
+.unr button { border: 0; background: transparent; color: var(--muted); padding: 0 4px; font-size: 14px; line-height: 1; border-radius: 4px; }
+.unr button:hover { color: var(--bad); }
+.evbadge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.load { font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-variant-numeric: tabular-nums; }
+.chip .load { margin-left: 2px; }
+.tl .bar2 .load { margin-left: 6px; }
+.evlist td { vertical-align: middle; }
+.evlist select { border: 1px solid transparent; border-radius: 6px; padding: 6px 8px; background: transparent; }
+.evlist select:hover, .evlist select:focus { border-color: var(--line); background: var(--panel); }
+body.ro .unr button, body.ro .evlist .btn { display: none; }
+/* v5: roles, staff details, first-run screen */
+.rtag { font-size: 9px; font-weight: 700; padding: 0 4px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); margin-left: 4px; vertical-align: 1px; }
+.evbadge.rmiss { background: var(--bad-soft); color: var(--bad); }
+tr.empdet td { background: var(--panel-2); }
+.det { display: grid; gap: 10px; padding: 6px 2px 10px; }
+.det-row { display: grid; grid-template-columns: 130px 1fr; gap: 10px; align-items: center; }
+.det-l { font-size: 12px; color: var(--muted); font-weight: 600; }
+.det-v { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.det select { border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; background: var(--panel); font-size: 13px; }
+.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+@media (max-width: 600px) { .det-row { grid-template-columns: 1fr; gap: 4px; } }
+body.ob-on .topbar, body.ob-on #banner { display: none; }
+.ob { min-height: calc(100vh - 110px); display: grid; place-items: center; padding: 24px 0; }
+.ob-card { width: min(560px, 100%); text-align: center; display: grid; gap: 16px; justify-items: center; animation: obIn .5s cubic-bezier(.2,.7,.2,1) both; }
+.ob-logo svg { display: block; filter: drop-shadow(0 10px 24px rgba(31,79,209,.25)); }
+.ob-title { font-size: 44px; letter-spacing: -.03em; line-height: 1; margin-top: 4px; }
+.ob-sub { color: var(--muted); margin: -4px 0 6px; font-size: 16px; }
+.ob-langs { display: inline-flex; gap: 2px; padding: 4px; background: var(--panel-2); border-radius: 999px; }
+.ob-langs button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; color: var(--muted); font-weight: 500; font-size: 13px; }
+.ob-langs button[aria-pressed="true"] { background: var(--panel); color: var(--fg); box-shadow: var(--shadow); }
+.ob-q { font-size: 17px; margin-top: 12px; }
+.ob-countries { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+.ob-c { text-align: left; border: 1.5px solid var(--line); background: var(--panel); border-radius: 14px; padding: 16px 16px 18px; display: grid; gap: 8px; align-content: start; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.ob-c:hover { border-color: var(--accent); transform: translateY(-1px); }
+.ob-c.on { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.ob-c b { font-family: var(--font-display); font-size: 19px; }
+.ob-c small { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.ob-c:focus-visible, .ob-langs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ob-flag { width: 30px; height: 20px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.flag-es { background: linear-gradient(#c60b1e 0 25%, #ffc400 25% 75%, #c60b1e 75%); }
+.flag-jp { background: radial-gradient(circle at 50% 50%, #bc002d 0 27%, #fff 29%); }
+.ob-go { padding: 12px 30px; font-size: 15px; border-radius: 999px; margin-top: 6px; }
+.ob-note { color: var(--muted); font-size: 12px; margin: 0; }
+@media (max-width: 520px) { .ob-countries { grid-template-columns: 1fr; } .ob-title { font-size: 36px; } }
+@keyframes obIn { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .ob-card { animation: none; } .ob-c { transition: none; } }
+/* v4: periods and Japanese staff fields */
+section.wk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+.wkhead { font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--muted); margin: 6px 0 -6px; }
+table.list select { border: 1px solid transparent; border-radius: 6px; padding: 6px 8px; background: transparent; }
+table.list select:hover, table.list select:focus { border-color: var(--line); background: var(--panel); }
+.field select { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--panel); font-size: 14px; color: var(--fg); }
+body.ro table.list select { pointer-events: none; }
+/* v3: hours per weekday */
+table.hrs th { text-align: left; font-size: 13px; font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); width: 110px; }
+table.hrs td { padding: 8px 10px; }
+table.hrs tr:last-child th, table.hrs tr:last-child td { border-bottom: 0; }
+table.hrs input.tm { border-color: var(--line); width: 56px; }
+table.hrs .ranges { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+table.hrs .rngfoot { justify-content: flex-start; gap: 10px; margin-top: 2px; flex-basis: 100%; }
+body.ro table.hrs .rng button { display: none; }
+body.ro .evlist input, body.ro .evlist select { pointer-events: none; }
+</style>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="brand-left">
+        <div class="logo" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 64 64"><rect x="11" y="20" width="31" height="10" rx="5" fill="#ffffff"/><rect x="22" y="34" width="31" height="10" rx="5" fill="#f5b83d"/></svg></div>
+        <h1 id="appTitle">Relevo</h1>
+      </div>
+      <div class="brand-right">
+        <span id="modeBadge" class="pill" hidden></span>
+        <select id="langSel" class="btn small" aria-label="Language / Idioma / 言語">
+          <option value="es">Español</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+        </select>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+  </div>
+</header>
+
+<main>
+  <div id="banner"></div>
+  <div id="weeknav"></div>
+  <div id="view"></div>
+</main>
+<footer class="site-foot"><a href="legal.html">Aviso legal y privacidad · Legal &amp; privacy · 運営者情報とプライバシー</a></footer>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ---------- i18n ---------- */
+const T = {
+  es: {
+    tabs: { schedule: 'Horario', availability: 'Disponibilidad', needs: 'Personal necesario', events: 'Eventos', team: 'Equipo', settings: 'Ajustes' },
+    week: 'Semana', today: 'Hoy', prevWeek: 'Semana anterior', nextWeek: 'Semana siguiente',
+    generate: 'Generar horario', regenerate: 'Volver a generar', copyText: 'Copiar para WhatsApp', copied: 'Horario copiado',
+    addPerson: '+ Añadir persona…', unavailable: 'no disponible', working: 'ya trabaja ese día',
+    coverageTitle: 'Cobertura por franja', weekTable: 'Horario semanal por persona', person: 'Persona', total: 'Total', free: 'libre', addRange: '+ tramo', coverageRow: 'Horas cubiertas',
+    summary: 'Horas de la semana', contract: 'contrato', noShifts: 'sin turnos',
+    issues: 'Avisos', allGood: 'Todo cubierto y todos con sus horas.',
+    shortage: (d, b, n) => `${d} ${b}: faltan ${n}`, under: (n, h) => `${n}: le faltan ${h} h para su contrato`, over: (n, h) => `${n}: ${h} h por encima de su contrato`,
+    conflict: (n, d) => `${n} tiene horas el ${d} pero marcó que no puede`, legalMax: (n, h) => `${n}: ${h} h en la semana, supera las 40 h`, dayMax: (n, d, h) => `${n}: ${h} h el ${d}, supera el máximo diario`,
+    noNeeds: 'Esta semana no tiene personal necesario definido. Ve a «Personal necesario» y escribe cuánta gente hace falta en cada franja.',
+    noEmployees: 'Todavía no hay nadie en el equipo', noEmployeesHint: 'Añade a las personas y sus horas de contrato en «Equipo».',
+    noSchedule: 'Sin horario todavía', noScheduleHint: 'Pulsa «Generar horario» o escribe las horas directamente en la tabla semanal.',
+    availHelp: 'Marca cuándo NO puede trabajar cada persona: todo el día, o solo mañana / tarde / noche.',
+    day: 'Día', dayOff: 'Todo el día',
+    needsHelp: 'Cuántas personas hacen falta como mínimo, a la vez, en cada franja de apertura. 0 = cerrado.',
+    saveTemplate: 'Guardar como plantilla', useTemplate: 'Usar plantilla', copyPrev: 'Copiar semana anterior', templateSaved: 'Plantilla guardada', applied: 'Aplicado',
+    teamTitle: 'Equipo', name: 'Nombre', hoursWeek: 'Horas / semana', status: 'Estado', active: 'Activo', inactive: 'De baja', delete: 'Eliminar', confirmDelete: '¿Seguro?',
+    newName: 'Nombre', newHours: 'Horas de contrato', addBtn: 'Añadir al equipo',
+    opening: 'Horario de apertura', openingHelp: 'Horas de apertura de cada día de la semana. Si el cierre es antes que la apertura, se entiende que es de madrugada (20:00–02:00). Si cierra a mediodía, añade una franja por cada tramo.', block: 'Franja', start: 'Abre', end: 'Cierra', hours: 'Horas', addBlock: 'Añadir franja', maxBlocks: 'Máximo 4 franjas', copyToAll: 'Copiar a los demás días', closedDay: 'Cerrado',
+    rules: 'Reglas del horario', maxDays: 'Días máximos por semana y persona', maxBlocksDay: 'Franjas máximas por día y persona (2 = turno partido)', maxHoursDay: 'Horas máximas por día',
+    fillContract: 'Completar las horas de contrato aunque haya más gente de la necesaria', rulesHint: 'Referencia Estatuto de los Trabajadores: máx. 9 h/día y 40 h/semana, descanso semanal de día y medio.',
+    readOnly: 'Solo lectura: puedes ver el horario pero no cambiarlo. Pide al responsable que te invite como colaborador si necesitas marcar tus días.',
+    localMode: 'Modo local: no hay conexión con el almacén compartido. Los cambios se guardan solo en este navegador.',
+    backupTitle: 'Tus datos', backupHelp: 'Todo se guarda solo en este dispositivo, en este navegador. Nadie más lo ve. Descarga una copia de vez en cuando, y siempre antes de cambiar de móvil o borrar los datos del navegador.',
+    backupDown: 'Descargar copia', backupUp: 'Restaurar copia', backupConfirm: 'Esto sustituye todos los datos de este dispositivo por los de la copia. ¿Seguir?', backupOk: 'Copia restaurada', backupBad: 'Ese archivo no es una copia de Relevo',
+    loading: 'Cargando datos…', slow: 'No se puede conectar con los datos compartidos. Se muestra lo último guardado.',
+    generated: (c) => c === 0 ? 'Horario generado sin incidencias' : 'Horario generado, revisa los avisos',
+    writeFailed: 'No se pudo guardar: no tienes permiso de edición.',
+    hoursUnit: 'h', people: 'personas', person1: 'persona', language: 'Idioma',
+    waText: (w) => `Horario ${w}`, dash: '—', emptyNeeds: 'Define al menos una franja con personal necesario para poder generar.',
+    timeline: 'Quién está en cada momento', coverage: 'Personas', nobody: 'Nadie trabaja este día',
+    lgOk: 'horas exactas', lgUnder: 'por debajo del contrato', lgWarn: 'por encima del contrato', lgBad: 'más de 40 h en la semana', lgFree: 'día libre',
+    timeHint: 'Escribe la hora como 8, 8:30 o 20.30',
+    shiftLen: 'Duración preferida de un turno (h)', shiftLenHint: 'Si una franja de apertura es más larga que esto, el generador la reparte en relevos (por ejemplo 12:00–18:30 y 18:30–01:00). Luego puedes ajustar las horas en la tabla semanal.',
+    evTab: 'Eventos', allDay: 'Todo el día', morning: 'Mañana', afternoon: 'Tarde', night: 'Noche', addTime: '+ horas', presetHint: 'Mañana = hasta las 13:00 · Tarde = 13:00–19:00 · Noche = desde las 19:00. «+ horas» para un tramo concreto.',
+    eventsTitle: 'Eventos de la semana', eventsHelp: 'Partidos, fiestas, reservas grandes… Indica cuándo y cuánta gente hace falta. En esas horas el mínimo es prioridad absoluta (y si sobra gente, se pone ahí); fuera de ellas, si el contrato no da para más, el horario puede quedar por debajo del mínimo.', evDay: 'Día', evStart: 'Desde', evEnd: 'Hasta', evWhat: 'Qué pasa', evMode: 'Personal', evMin: 'mínimo en total', evAdd: 'extra, además del habitual', evN: 'Personas', addEvent: 'Añadir evento', noEvents: 'Sin eventos esta semana', evExample: 'p. ej. Partido de fútbol',
+    minShift: 'Duración mínima de un turno (h)', minShiftHint: 'El generador no crea turnos más cortos que esto.',
+    minRest: 'Descanso mínimo entre jornadas (h)', minRestHint: 'Horas entre el final de un día de trabajo y el inicio del siguiente. En España son 12 h por ley (art. 34.3 ET). 0 = sin regla.',
+    restShort: (n, d, h) => `${n}: solo ${h} h de descanso antes del ${d}`,
+    loadLbl: 'carga', loadHint: 'Carga = horas ponderadas: cuando una franja tiene menos gente de la necesaria, cada persona cuenta por más (2 personas para 3 = ×1,5).',
+    heavy: (d, b, p, n, k) => `${d} ${b}: ${p} personas para ${n} (carga ×${k})`, zeroHours: (n) => `${n} no tiene ningún turno`, nDays: (n) => `${n} ${n === 1 ? 'día' : 'días'}`,
+    relaxDays: (n) => `${n} trabaja un día más de lo habitual para cubrir el mínimo`,
+    evShort: (d, b, n) => `⚡ ${d} ${b}: faltan ${n} en las horas del evento`, softShort: (d, b, n) => `${d} ${b}: faltan ${n} (fuera de eventos)`,
+    country: 'País (normas laborales)', countryES: 'España', countryJP: 'Japón', period: 'Periodo del horario', pWeek: 'Semana', pHalf: 'Quincena', pMonth: 'Mes',
+    smallBiz: 'Hostelería con menos de 10 personas: límite de 44 h semanales (excepción japonesa)',
+    rulesHintJP: 'Ley de normas laborales de Japón: 8 h al día y 40 h a la semana (44 h en la excepción). Más allá hace falta acuerdo 36 y un recargo del 25 %. Descanso de 45 min a partir de 6 h y de 60 min a partir de 8 h. De 22:00 a 5:00 recargo nocturno del 25 %; los menores de 18 no pueden trabajar.',
+    hoursWeekJP: 'Horas/semana (objetivo)', empType: 'Tipo', tFull: 'Jornada completa', tPart: 'Parcial', tArbeit: 'Temporal', tStudent: 'Estudiante', wage: 'Salario/hora (¥)', annualCap: 'Tope anual (¥)', minor: 'Menor de 18',
+    capHint: 'Tope anual: si alguien quiere ganar por debajo de un límite (por ejemplo, para seguir como dependiente), escribe ese importe. Vacío = sin tope.',
+    pay: 'Salario estimado', capLbl: (c) => `tope ${c}`, breakLbl: (m) => `+ descanso ${m} min`, summaryPeriod: 'Horas del periodo',
+    capOver: (n, p, c) => `${n}: salario estimado ${p}, por encima de su tope para este periodo (${c})`, minorNight: (n, d) => `${n}: es menor de 18 y no puede trabajar entre las 22:00 y las 5:00 (${d})`,
+    dailyOT: (n, d, h) => `${n}: ${h} h el ${d}. Por encima de 8 h hace falta acuerdo 36 y recargo del 25 %`, legalMax2: (n, h, l, w) => `${n}: ${h} h ${w ? 'en la semana ' + w : 'en la semana'}, supera las ${l} h`,
+    rolesTitle: 'Roles', rolesHelp: 'Por ejemplo «Encargado» o «Cocina». En cada franja abierta habrá al menos este número de personas con el rol.', roleName: 'Rol', roleMin: 'Mínimo por franja', addRole: 'Añadir rol', rolePh: 'p. ej. Encargado',
+    noRoles: 'Sin roles. Añade uno si en cada turno necesitas a alguien concreto (encargado, cocina…).', noRolesYet: 'Crea roles en Ajustes.', roleShort: (d, b, r) => `${d} ${b}: hay momentos sin nadie con el rol «${r}»`,
+    details: 'Detalles', empRoles: 'Roles', fixedShifts: 'Turnos fijos', fixedHelp: 'Se asignan cada semana que la persona esté disponible.', addFixed: 'Añadir', noFixed: 'Ninguno',
+    pref: 'Prefiere', prefNone: 'Sin preferencia', prefAm: 'Mañanas', prefPm: 'Tardes', prefNight: 'Noches', weekendFair: 'Repartir los fines de semana de forma justa',
+    obTag: 'Tu cuadrante de turnos, hecho solo.', obQ: '¿Con las normas de qué país trabajas?', obES: 'Estatuto de los Trabajadores · 40 h semanales · cuadrante por semanas', obJP: 'Ley laboral japonesa · descansos, nocturnidad y topes de ingresos · por meses', obStart: 'Empezar', obNote: 'Puedes cambiarlo cuando quieras en Ajustes.',
+  },
+  en: {
+    tabs: { schedule: 'Schedule', availability: 'Time off', needs: 'Staffing', events: 'Events', team: 'Team', settings: 'Settings' },
+    week: 'Week', today: 'This week', prevWeek: 'Previous week', nextWeek: 'Next week',
+    generate: 'Build schedule', regenerate: 'Rebuild', copyText: 'Copy for WhatsApp', copied: 'Schedule copied',
+    addPerson: '+ Add person…', unavailable: 'unavailable', working: 'already working that day',
+    coverageTitle: 'Coverage by opening block', weekTable: 'Weekly schedule by person', person: 'Person', total: 'Total', free: 'off', addRange: '+ shift', coverageRow: 'Hours covered',
+    summary: 'Hours this week', contract: 'contract', noShifts: 'no shifts',
+    issues: 'Warnings', allGood: 'Every block is covered and everyone has their hours.',
+    shortage: (d, b, n) => `${d} ${b}: ${n} short`, under: (n, h) => `${n}: ${h} h below contract`, over: (n, h) => `${n}: ${h} h over contract`,
+    conflict: (n, d) => `${n} has hours on ${d} but marked it as unavailable`, legalMax: (n, h) => `${n}: ${h} h this week, over the 40 h limit`, dayMax: (n, d, h) => `${n}: ${h} h on ${d}, over the daily maximum`,
+    noNeeds: 'No staffing set for this week. Go to “Staffing” and enter how many people each block needs.',
+    noEmployees: 'Nobody on the team yet', noEmployeesHint: 'Add people and their contract hours in “Team”.',
+    noSchedule: 'No schedule yet', noScheduleHint: 'Press “Build schedule” or type hours straight into the weekly table.',
+    availHelp: 'Tap when each person CAN’T work: all day, or just morning / afternoon / night.',
+    day: 'Day', dayOff: 'All day',
+    needsHelp: 'Minimum number of people needed at the same time in each opening block. 0 = closed.',
+    saveTemplate: 'Save as template', useTemplate: 'Use template', copyPrev: 'Copy previous week', templateSaved: 'Template saved', applied: 'Applied',
+    teamTitle: 'Team', name: 'Name', hoursWeek: 'Hours / week', status: 'Status', active: 'Active', inactive: 'On leave', delete: 'Delete', confirmDelete: 'Sure?',
+    newName: 'Name', newHours: 'Contract hours', addBtn: 'Add to team',
+    opening: 'Opening hours', openingHelp: 'Opening hours for each day of the week. If closing time is earlier than opening time, it means after midnight (20:00–02:00). If you close in the middle of the day, add one block per stretch.', block: 'Block', start: 'Opens', end: 'Closes', hours: 'Hours', addBlock: 'Add block', maxBlocks: 'Up to 4 blocks', copyToAll: 'Copy to other days', closedDay: 'Closed',
+    rules: 'Scheduling rules', maxDays: 'Max days per week per person', maxBlocksDay: 'Max blocks per day per person (2 = split shift)', maxHoursDay: 'Max hours per day',
+    fillContract: 'Fill contract hours even if that means more people than needed', rulesHint: 'Spanish Workers’ Statute reference: max 9 h/day and 40 h/week, a day and a half of weekly rest.',
+    readOnly: 'Read only: you can see the schedule but not change it. Ask the manager to invite you as a collaborator if you need to mark your days.',
+    localMode: 'Local mode: no connection to shared storage. Changes are saved in this browser only.',
+    backupTitle: 'Your data', backupHelp: 'Everything is saved only on this device, in this browser. Nobody else can see it. Download a copy now and then, and always before changing phone or clearing browser data.',
+    backupDown: 'Download a copy', backupUp: 'Restore a copy', backupConfirm: 'This replaces all the data on this device with the copy. Continue?', backupOk: 'Copy restored', backupBad: 'That file is not a Relevo copy',
+    loading: 'Loading…', slow: 'Can’t reach the shared data. Showing the last saved version.',
+    generated: (c) => c === 0 ? 'Schedule built with no problems' : 'Schedule built — check the warnings',
+    writeFailed: 'Couldn’t save: you don’t have edit permission.',
+    hoursUnit: 'h', people: 'people', person1: 'person', language: 'Language',
+    waText: (w) => `Schedule ${w}`, dash: '—', emptyNeeds: 'Set at least one block with people needed before building.',
+    timeline: 'Who’s on at each moment', coverage: 'People', nobody: 'Nobody works this day',
+    lgOk: 'exact hours', lgUnder: 'below contract', lgWarn: 'over contract', lgBad: 'over 40 h this week', lgFree: 'day off',
+    timeHint: 'Type times like 8, 8:30 or 20.30',
+    shiftLen: 'Preferred shift length (h)', shiftLenHint: 'If an opening block is longer than this, the builder splits it into hand-overs (e.g. 12:00–18:30 and 18:30–01:00). You can adjust the times in the weekly table afterwards.',
+    evTab: 'Events', allDay: 'All day', morning: 'Morning', afternoon: 'Afternoon', night: 'Night', addTime: '+ time', presetHint: 'Morning = until 13:00 · Afternoon = 13:00–19:00 · Night = from 19:00. Use “+ time” for a specific range.',
+    eventsTitle: 'Events this week', eventsHelp: 'Matches, parties, big bookings… Say when and how many people you need. During those hours the minimum is guaranteed first (and spare people go there); outside them, if contracts don’t stretch further, staffing may fall below the minimum.', evDay: 'Day', evStart: 'From', evEnd: 'Until', evWhat: 'What’s on', evMode: 'Staffing', evMin: 'at least this many in total', evAdd: 'extra on top of the usual', evN: 'People', addEvent: 'Add event', noEvents: 'No events this week', evExample: 'e.g. Football match',
+    minShift: 'Shortest shift (h)', minShiftHint: 'The builder never makes shifts shorter than this.',
+    minRest: 'Minimum rest between working days (h)', minRestHint: 'Hours between the end of one working day and the start of the next. In Spain the law says 12 h (art. 34.3 ET). 0 = no rule.',
+    restShort: (n, d, h) => `${n}: only ${h} h of rest before ${d}`,
+    loadLbl: 'load', loadHint: 'Load = weighted hours: when a block has fewer people than needed, each person counts for more (2 people doing the work of 3 = ×1.5).',
+    heavy: (d, b, p, n, k) => `${d} ${b}: ${p} people doing the work of ${n} (load ×${k})`, zeroHours: (n) => `${n} has no shifts`, nDays: (n) => `${n} ${n === 1 ? 'day' : 'days'}`,
+    relaxDays: (n) => `${n} works one extra day to cover the minimum`,
+    evShort: (d, b, n) => `⚡ ${d} ${b}: ${n} short during the event`, softShort: (d, b, n) => `${d} ${b}: ${n} short (outside events)`,
+    country: 'Country (labour rules)', countryES: 'Spain', countryJP: 'Japan', period: 'Schedule period', pWeek: 'Week', pHalf: 'Half month', pMonth: 'Month',
+    smallBiz: 'Food and service business with fewer than 10 staff: 44 h weekly limit (Japanese exception)',
+    rulesHintJP: 'Japanese Labour Standards Act: 8 h a day and 40 h a week (44 h under the exception). Beyond that you need a 36 agreement and a 25% premium. 45 min break over 6 h, 60 min over 8 h. 22:00–5:00 has a 25% night premium, and under-18s may not work then.',
+    hoursWeekJP: 'Hours/week (target)', empType: 'Type', tFull: 'Full-time', tPart: 'Part-time', tArbeit: 'Casual', tStudent: 'Student', wage: 'Hourly wage (¥)', annualCap: 'Annual cap (¥)', minor: 'Under 18',
+    capHint: 'Annual cap: if someone wants to stay under an income limit (for example to keep dependant status), enter that amount. Empty = no cap.',
+    pay: 'Estimated pay', capLbl: (c) => `cap ${c}`, breakLbl: (m) => `+ ${m} min break`, summaryPeriod: 'Hours this period',
+    capOver: (n, p, c) => `${n}: estimated pay ${p} is over their cap for this period (${c})`, minorNight: (n, d) => `${n} is under 18 and may not work between 22:00 and 5:00 (${d})`,
+    dailyOT: (n, d, h) => `${n}: ${h} h on ${d}. Over 8 h needs a 36 agreement and a 25% premium`, legalMax2: (n, h, l, w) => `${n}: ${h} h ${w ? 'in the week of ' + w : 'this week'}, over the ${l} h limit`,
+    rolesTitle: 'Roles', rolesHelp: 'For example “Manager” or “Kitchen”. Every open block gets at least this many people with the role.', roleName: 'Role', roleMin: 'Minimum per block', addRole: 'Add role', rolePh: 'e.g. Manager',
+    noRoles: 'No roles yet. Add one if every shift needs someone specific (a manager, a cook…).', noRolesYet: 'Create roles in Settings.', roleShort: (d, b, r) => `${d} ${b}: some of it has nobody with the role “${r}”`,
+    details: 'Details', empRoles: 'Roles', fixedShifts: 'Fixed shifts', fixedHelp: 'Assigned every week the person is available.', addFixed: 'Add', noFixed: 'None',
+    pref: 'Prefers', prefNone: 'No preference', prefAm: 'Mornings', prefPm: 'Afternoons', prefNight: 'Nights', weekendFair: 'Share weekends fairly',
+    obTag: 'Your shift schedule, done for you.', obQ: 'Which country’s rules do you work under?', obES: 'Workers’ Statute · 40 h a week · weekly schedules', obJP: 'Japanese labour law · breaks, night work and income caps · monthly schedules', obStart: 'Get started', obNote: 'You can change this any time in Settings.',
+  },
+  ja: {
+    tabs: { schedule: 'シフト表', availability: '出られない日', needs: '必要人数', events: '予定', team: 'スタッフ', settings: '設定' },
+    week: '週', today: '今週', prevWeek: '前の週', nextWeek: '次の週',
+    generate: 'シフトを自動作成', regenerate: '作り直す', copyText: 'WhatsApp用にコピー', copied: 'コピーしました',
+    addPerson: '+ 人を追加…', unavailable: '不可', working: '同日に勤務あり',
+    coverageTitle: '時間枠ごとの人数', weekTable: '週間シフト表（人ごと）', person: '名前', total: '合計', free: '休み', addRange: '+ 時間帯', coverageRow: '延べ時間',
+    summary: '今週の労働時間', contract: '契約', noShifts: 'シフトなし',
+    issues: '注意', allGood: '全時間枠が埋まり、全員が契約時間どおりです。',
+    shortage: (d, b, n) => `${d} ${b}：${n}人不足`, under: (n, h) => `${n}：契約まで ${h} 時間足りません`, over: (n, h) => `${n}：契約より ${h} 時間多いです`,
+    conflict: (n, d) => `${n} は ${d} に「出られない」と申告しています`, legalMax: (n, h) => `${n}：週 ${h} 時間で法定上限 40 時間を超えています`, dayMax: (n, d, h) => `${n}：${d} に ${h} 時間で1日の上限を超えています`,
+    noNeeds: 'この週の必要人数が未設定です。「必要人数」タブで各時間枠に何人必要か入力してください。',
+    noEmployees: 'スタッフがまだ登録されていません', noEmployeesHint: '「スタッフ」タブで名前と契約時間を登録してください。',
+    noSchedule: 'まだシフトがありません', noScheduleHint: '「シフトを自動作成」を押すか、週間表に直接時間を入力してください。',
+    availHelp: '出られない時間をタップで登録：終日、または午前・午後・夜だけ。',
+    day: '終日', dayOff: '終日',
+    needsHelp: '各営業時間枠に、同時に最低何人必要か。0 = 休業。',
+    saveTemplate: 'テンプレとして保存', useTemplate: 'テンプレを使う', copyPrev: '前の週をコピー', templateSaved: 'テンプレを保存しました', applied: '適用しました',
+    teamTitle: 'スタッフ', name: '名前', hoursWeek: '週の契約時間', status: '状態', active: '在籍', inactive: '休職', delete: '削除', confirmDelete: '本当に？',
+    newName: '名前', newHours: '契約時間（週）', addBtn: 'スタッフに追加',
+    opening: '営業時間', openingHelp: '曜日ごとの営業時間。閉店が開店より前の時刻なら翌日の深夜として扱います（例：20:00–02:00）。昼休みなどで閉める場合は枠を分けてください。', block: '時間枠', start: '開店', end: '閉店', hours: '時間', addBlock: '時間枠を追加', maxBlocks: '最大4枠', copyToAll: 'ほかの曜日にもコピー', closedDay: '休業',
+    rules: 'シフトのルール', maxDays: '1人あたり週の最大勤務日数', maxBlocksDay: '1人あたり1日の最大枠数（2 = 分割勤務）', maxHoursDay: '1日の最大労働時間',
+    fillContract: '必要人数を超えても契約時間まで割り当てる', rulesHint: 'スペイン労働者憲章の目安：1日最大9時間・週40時間、週1.5日の休み。',
+    readOnly: '閲覧専用：シフトは見られますが変更できません。自分の出られない日を登録したい場合は、オーナーに「コラボレーター」として招待してもらってください。',
+    localMode: 'ローカルモード：共有データに接続できません。変更はこのブラウザにだけ保存されます。',
+    backupTitle: 'データの保存', backupHelp: 'データはこの端末のこのブラウザにだけ保存され、ほかの人には見えません。ときどきコピーをダウンロードしてください。機種変更やブラウザのデータ削除の前は必ず。',
+    backupDown: 'コピーをダウンロード', backupUp: 'コピーから復元', backupConfirm: 'この端末のデータを、コピーの内容にすべて置き換えます。続けますか？', backupOk: '復元しました', backupBad: 'Relevo のコピーではないファイルです',
+    loading: '読み込み中…', slow: '共有データに接続できません。最後に保存された内容を表示しています。',
+    generated: (c) => c === 0 ? '問題なくシフトを作成しました' : 'シフトを作成しました。注意を確認してください',
+    writeFailed: '保存できませんでした：編集権限がありません。',
+    hoursUnit: 'h', people: '人', person1: '人', language: '言語',
+    waText: (w) => `シフト ${w}`, dash: '—', emptyNeeds: '自動作成するには、必要人数が1以上の時間枠が必要です。',
+    timeline: '時間帯ごとの出勤者', coverage: '人数', nobody: 'この日は誰も入っていません',
+    lgOk: '契約時間ぴったり', lgUnder: '契約時間未満', lgWarn: '契約時間を超過', lgBad: '週40時間超', lgFree: '休み',
+    timeHint: '時刻は 8、8:30、20.30 のように入力',
+    shiftLen: '1シフトの目安の長さ（時間）', shiftLenHint: '営業時間枠がこれより長い場合、自動作成は交代制に分けて割り当てます（例：12:00–18:30 と 18:30–01:00）。あとから週間表で時間を調整できます。',
+    evTab: '予定', allDay: '終日', morning: '午前', afternoon: '午後', night: '夜', addTime: '+ 時間', presetHint: '午前 = 13:00まで · 午後 = 13:00–19:00 · 夜 = 19:00以降。「+ 時間」で具体的な時間帯も指定できます。',
+    eventsTitle: '今週の予定', eventsHelp: 'サッカーの試合、パーティー、大人数の予約など。いつ・何人必要かを入れると、その時間帯は最低人数を最優先で必ず確保し、余力があればさらに人を入れます。それ以外の時間帯は、契約時間の都合で足りない場合は最低人数を下回ることがあります。', evDay: '日', evStart: '開始', evEnd: '終了', evWhat: '内容', evMode: '人数の扱い', evMin: '合計でこの人数以上', evAdd: 'いつもの人数に追加', evN: '人数', addEvent: '予定を追加', noEvents: '今週の予定はありません', evExample: '例：サッカーの試合',
+    minShift: '1シフトの最短時間（時間）', minShiftHint: 'これより短いシフトは作りません。',
+    minRest: '勤務間の最低休息（時間）', minRestHint: '前日の終業から翌日の始業までの時間。スペインは法律で12時間。日本は努力義務（11時間が目安）。0 = ルールなし。',
+    restShort: (n, d, h) => `${n}：${d} の前の休息が ${h} 時間しかありません`,
+    loadLbl: '負荷', loadHint: '負荷 = 重み付き時間。必要人数より少ない人数で回した時間は、1人あたりの重みを大きく数えます（3人必要を2人で = ×1.5）。',
+    heavy: (d, b, p, n, k) => `${d} ${b}：${n}人必要を${p}人で回しています（負荷 ×${k}）`, zeroHours: (n) => `${n}：シフトが1つも入っていません`, nDays: (n) => `${n}日`,
+    relaxDays: (n) => `${n}：最低人数を埋めるため、いつもより1日多く入っています`,
+    evShort: (d, b, n) => `⚡ ${d} ${b}：予定の時間帯に${n}人不足`, softShort: (d, b, n) => `${d} ${b}：${n}人不足（予定以外の時間帯）`,
+    country: '国（労働ルール）', countryES: 'スペイン', countryJP: '日本', period: 'シフトの期間', pWeek: '週', pHalf: '半月', pMonth: '月',
+    smallBiz: '10人未満の飲食・サービス業（週44時間の特例）',
+    rulesHintJP: '労働基準法の目安：1日8時間・週40時間（特例は44時間）。超える場合は36協定と25%の割増賃金が必要です。6時間を超えると45分、8時間を超えると60分の休憩。22時〜5時は深夜割増25%で、18歳未満は働けません。',
+    hoursWeekJP: '週の目安時間', empType: '雇用形態', tFull: '正社員', tPart: 'パート', tArbeit: 'アルバイト', tStudent: '学生', wage: '時給（円）', annualCap: '年収の上限（円）', minor: '18歳未満',
+    capHint: '年収の上限：扶養の範囲で働きたい人などは、その上限額を入力してください。空欄 = 上限なし。',
+    pay: '見込み給与', capLbl: (c) => `上限 ${c}`, breakLbl: (m) => `＋休憩${m}分`, summaryPeriod: 'この期間の労働時間',
+    capOver: (n, p, c) => `${n}：見込み給与 ${p} が、この期間の上限（${c}）を超えています`, minorNight: (n, d) => `${n}：18歳未満は22時〜5時に働けません（${d}）`,
+    dailyOT: (n, d, h) => `${n}：${d} は${h}時間。8時間を超える分は36協定と25%の割増が必要です`, legalMax2: (n, h, l, w) => `${n}：${w ? w + ' の週' : '週'} ${h} 時間で、法定の週${l}時間を超えています`,
+    rolesTitle: '役割', rolesHelp: '例：「責任者」「キッチン」。営業中の各時間枠に、この役割の人を最低この人数入れます。', roleName: '役割', roleMin: '各枠の最低人数', addRole: '役割を追加', rolePh: '例：責任者',
+    noRoles: '役割はまだありません。各シフトに必ず必要な人（責任者、キッチンなど）がいれば追加してください。', noRolesYet: '役割は「設定」で作れます。', roleShort: (d, b, r) => `${d} ${b}：「${r}」がいない時間があります`,
+    details: '詳細', empRoles: '役割', fixedShifts: '固定シフト', fixedHelp: '出られる週は、毎週必ずこの枠に入ります。', addFixed: '追加', noFixed: 'なし',
+    pref: '希望の時間帯', prefNone: '希望なし', prefAm: '午前', prefPm: '午後', prefNight: '夜', weekendFair: '土日の出勤を公平に回す',
+    obTag: 'シフト表を、自動で。', obQ: 'どの国のルールで使いますか？', obES: '労働者憲章・週40時間・週ごとのシフト', obJP: '労働基準法・休憩・深夜・扶養の上限・月ごとのシフト', obStart: 'はじめる', obNote: 'あとから「設定」でいつでも変更できます。',
+  }
+};
+const LOCALE = { es: 'es-ES', ja: 'ja-JP', en: 'en-GB' };
+
+/* ---------- state ---------- */
+const DEFAULT_CONFIG = () => ({
+  // opening hours per weekday (0 = Monday); a block whose end is not after its start runs past midnight
+  days: (() => { const o = {}; for (let d = 0; d < 7; d++) o[d] = [{ id: 'b1', start: '09:00', end: '17:00' }]; return o; })(),
+  rules: { maxDaysPerWeek: 5, maxBlocksPerDay: 2, maxHoursPerDay: 9, shiftLength: 8, minShift: 3, fillContract: true, weekendFair: true },
+  roles: [],
+  defaultNeeds: (() => { const n = {}; for (let d = 0; d < 6; d++) n[d + '_b1'] = 2; n['6_b1'] = 0; return n; })(),
+});
+const S = {
+  lang: 'es', tab: 'schedule', weekId: null,
+  config: null, employees: [], week: null,
+  canWrite: null, readOnly: false, mode: 'loading', loaded: { config: false, employees: false, week: false }, slow: false,
+  pendingDelete: null, tlDay: null, tlWeek: null, weeks: {}, anchor: null, openEmp: null, obCountry: null,
+};
+{ const nl = String((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2); if (T[nl]) S.lang = nl; }
+try { const l = localStorage.getItem('ct_lang'); if (l && T[l]) S.lang = l; } catch (e) {}
+try { const t = localStorage.getItem('ct_tab'); if (t && T.es.tabs[t]) S.tab = t; } catch (e) {}
+const t = (k, ...a) => { const v = T[S.lang][k]; return typeof v === 'function' ? v(...a) : (v ?? k); };
+
+/* ---------- dates & times ---------- */
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+function mondayOf(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return x; }
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function weekNumber(d) { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(x.getUTCFullYear(), 0, 1)); return Math.ceil(((x - y0) / 86400000 + 1) / 7); }
+S.weekId = iso(mondayOf(new Date()));
+S.anchor = iso(new Date());
+const fmt = (d, o) => new Intl.DateTimeFormat(LOCALE[S.lang], o).format(d);
+const dayName = (i, short = true) => fmt(addDays(parseIso(S.weekId), i), { weekday: short ? 'short' : 'long' });
+const dayDate = i => addDays(parseIso(S.weekId), i);
+function weekLabel() { const a = parseIso(S.weekId), b = addDays(a, 6); return `${fmt(a, { day: 'numeric', month: 'short' })} – ${fmt(b, { day: 'numeric', month: 'short', year: 'numeric' })}`; }
+const toMin = s => { const [h, m] = String(s).split(':').map(Number); return h * 60 + (m || 0); };
+const minLabel = m => `${pad(Math.floor(m / 60) % 24)}:${pad(((m % 60) + 60) % 60)}`;
+function rangeMin(r) { let a = toMin(r.s), e = toMin(r.e); if (e <= a) e += 1440; return [a, e]; }
+const rangeHours = r => { const [a, e] = rangeMin(r); return (e - a) / 60; };
+function dayOpenSpan(d) { let lo = Infinity, hi = -Infinity; for (const b of blocksFor(d)) { const [a, e] = blockRange(b); lo = Math.min(lo, a); hi = Math.max(hi, e); } return [lo, hi]; }
+// minutes of a range that belongs to day d: a range lying entirely before that day's opening, but inside its after-midnight part, is shifted by 24 h
+function rMin(d, r) { let [a, e] = rangeMin(r); const [lo, hi] = dayOpenSpan(d); if (hi > 1440 && e <= lo && e + 1440 <= hi) { a += 1440; e += 1440; } return [a, e]; }
+function parseTime(str) { const m = String(str).trim().match(/^(\d{1,2})(?:[:.hH,](\d{1,2})?)?$/); if (!m) return null; let h = Number(m[1]), mi = Number(m[2] || 0); if (h === 24 && mi === 0) h = 0; if (h > 23 || mi > 59) return null; return `${pad(h)}:${pad(mi)}`; }
+const fmtH = h => Number(h).toLocaleString(LOCALE[S.lang], { maximumFractionDigits: 2 });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- data helpers ---------- */
+const cfg = () => S.config || DEFAULT_CONFIG();
+const blocksFor = d => (cfg().days || {})[d] || [];
+/* rows for the day×block grids: row i = the i-th block of each day; label is shared when every day has the same times */
+function blockRows() {
+  let n = 0; for (let d = 0; d < 7; d++) n = Math.max(n, blocksFor(d).length);
+  const rows = [];
+  for (let i = 0; i < n; i++) {
+    const bs = []; for (let d = 0; d < 7; d++) bs.push(blocksFor(d)[i] || null);
+    const first = bs.find(Boolean); const uniform = bs.every(b => !b || (b.start === first.start && b.end === first.end));
+    rows.push({ i, bs, uniform, label: uniform ? blockLabel(first) : `${t('block')} ${i + 1}`, hours: uniform ? (blockRange(first)[1] - blockRange(first)[0]) / 60 : null });
+  }
+  return rows;
+}
+const blockLabel = b => `${b.start}–${b.end}`;
+const blockShort = b => { const f = s => s.endsWith(':00') ? s.slice(0, 2) : s; return `${f(b.start)}–${f(b.end)}`; };
+const blockRange = b => rangeMin({ s: b.start, e: b.end });
+const week = () => S.week || {};
+/* ---------- roles and preferences ---------- */
+const roles = () => cfg().roles || [];
+const hasRole = (e, rid) => !!e && (e.roles || []).includes(rid);
+// roles share the head count in the order they are listed: a shift of 1 person with roles "manager" and "kitchen" needs the manager only
+function roleNeed(need) { const rs = roles(); if (!rs.length || !need) return null; const o = {}; let left = need; for (const r of rs) { const k = Math.min(left, Math.max(1, Number(r.min) || 1)); if (k > 0) o[r.id] = k; left -= k; if (left <= 0) break; } return o; }
+// +1 when a slot sits in the time of day someone prefers, −1 when it does not, 0 without a preference
+function prefMatch(e, s) { if (!e.pref) return 0; const mid = ((s.start + s.end) / 2) % 1440; const z = mid < 780 ? 'am' : mid < 1140 ? 'pm' : 'night'; return z === e.pref ? 1 : -1; }
+function roleTags(e) { return (e.roles || []).map(id => roles().find(r => r.id === id)).filter(Boolean).map(r => `<small class="rtag" title="${esc(r.name)}">${esc(r.name.slice(0, /[　-鿿]/.test(r.name) ? 2 : 3))}</small>`).join(''); }
+// roles that are missing for at least half an hour of a block (only meaningful once someone works it)
+function roleMissing(d, b, emps) {
+  const rs = roles(); if (!rs.length || !needFor(d + '_' + b.id)) return []; const [a, e] = blockRange(b); const out = [];
+  for (const r of rs) for (let m = a; m < e; m += 30) {
+    const nd = needAt(d, m); if (nd <= 0) continue; const rn = roleNeed(nd) || {}; if (!rn[r.id]) continue;
+    const pr = emps.filter(x => empRanges(x.id, d).some(rr => { const [ra, rb] = rMin(d, rr); return ra <= m && rb >= m + 30; })); if (!pr.length) continue;
+    if (pr.filter(x => hasRole(x, r.id)).length < rn[r.id]) { out.push(r.name); break; }
+  }
+  return out;
+}
+/* ---------- country rules ---------- */
+const isJP = () => cfg().rules.country === 'jp';
+const legalWeek = () => (isJP() && cfg().rules.smallBiz ? 44 : 40);
+// minimum rest between the end of one working day and the start of the next: Spain 12 h by law, Japan none by default (11 h is the recommended interval)
+const minRestH = () => { const r = cfg().rules.minRest; return r == null || r === '' ? (isJP() ? 0 : 12) : Math.max(0, Number(r) || 0); };
+// last shift end on the Sunday before the week being built (Sunday minutes, may pass 1440), per person; set while generating a period
+let REST_PREV = {};
+function restGapOk(id, d, a, e, endsOn, startsOn) {
+  const R = minRestH() * 60; if (!R) return true;
+  const prev = d === 0 ? (REST_PREV[id] ?? -Infinity) : endsOn(d - 1);
+  if (prev !== -Infinity && a + 1440 - prev < R) return false;
+  if (d < 6) { const nx = startsOn(d + 1); if (nx !== Infinity && nx + 1440 - e < R) return false; }
+  return true;
+}
+// rest check for a time range of a schedule in the stored form (sch[id][d] = [{s,e}])
+function restOkRange(sch, id, d, a, e) {
+  const rs = dd => ((sch[id] || {})[dd] || []).map(r => rMin(dd, r));
+  return restGapOk(id, d, a, e, dd => Math.max(-Infinity, ...rs(dd).map(x => x[1])), dd => Math.min(Infinity, ...rs(dd).map(x => x[0])));
+}
+// Japan: 45 min break when a day runs over 6 h, 60 min when the work would pass 8 h; Spain: shifts are counted as entered
+const breakFor = raw => (!isJP() ? 0 : raw > 8.75 ? 1 : raw > 6 ? 0.75 : 0);
+const slotH = (a, e) => { const raw = (e - a) / 60; return raw - breakFor(raw); };
+function minorNight(empId, a, e) { if (!isJP()) return false; const em = empById(empId); return !!(em && em.minor) && (a < 300 || e > 1320); }
+const fmtYen = v => '¥' + Math.round(v).toLocaleString('ja-JP');
+/* ---------- periods: week, half month (1–15 / 16–end) or month; data stays stored per week ---------- */
+const periodKind = () => cfg().rules.period || 'week';
+const isMulti = () => periodKind() !== 'week';
+function periodRange() {
+  const a = parseIso(S.anchor), y = a.getFullYear(), m = a.getMonth(), k = periodKind();
+  if (k === 'month') return [new Date(y, m, 1), new Date(y, m + 1, 0)];
+  if (k === 'half') return a.getDate() <= 15 ? [new Date(y, m, 1), new Date(y, m, 15)] : [new Date(y, m, 16), new Date(y, m + 1, 0)];
+  const s = mondayOf(a); return [s, addDays(s, 6)];
+}
+function periodWeeks() { const [s, e] = periodRange(); const out = []; for (let w = mondayOf(s); w <= e; w = addDays(w, 7)) out.push(iso(w)); return out; }
+function inPeriod(wid, d) { const [s, e] = periodRange(); const x = iso(addDays(parseIso(wid), d)); return x >= iso(s) && x <= iso(e); }
+const periodDays = () => { const [s, e] = periodRange(); return Math.round((e - s) / 86400000) + 1; };
+const activeDays = (wid = S.weekId) => [0, 1, 2, 3, 4, 5, 6].filter(d => inPeriod(wid, d));
+function periodLabel() { const [s, e] = periodRange(); return `${fmt(s, { day: 'numeric', month: 'short' })} – ${fmt(e, { day: 'numeric', month: 'short', year: 'numeric' })}`; }
+function rangeLabel(wid) { const ds = activeDays(wid); const a = addDays(parseIso(wid), ds[0]), b = addDays(parseIso(wid), ds[ds.length - 1]); return `${fmt(a, { day: 'numeric', month: 'short' })} – ${fmt(b, { day: 'numeric', month: 'short' })}`; }
+const dayLabel = d => (isMulti() ? fmt(dayDate(d), { month: 'numeric', day: 'numeric', weekday: 'short' }) : dayName(d, false));
+function useWeek(wid) { S.weekId = wid; S.week = S.weeks[wid] || null; }
+function shiftPeriod(dir) {
+  const a = parseIso(S.anchor), y = a.getFullYear(), m = a.getMonth(), k = periodKind(); let x;
+  if (k === 'week') x = addDays(a, 7 * dir);
+  else if (k === 'month') x = new Date(y, m + dir, 1);
+  else x = a.getDate() <= 15 ? (dir > 0 ? new Date(y, m, 16) : new Date(y, m - 1, 16)) : (dir > 0 ? new Date(y, m + 1, 1) : new Date(y, m, 1));
+  setAnchor(iso(x));
+}
+function setAnchor(id) { S.anchor = id; S.tlWeek = null; S.tlDay = null; subscribePeriod(); render(); }
+function periodHoursOf(empId) { let h = 0; for (const id of periodWeeks()) { const w = S.weeks[id] || {}; for (let d = 0; d < 7; d++) if (inPeriod(id, d)) h += dayHoursOf(empId, d, w); } return h; }
+function periodDaysWorked(empId) { let c = 0; for (const id of periodWeeks()) { const w = S.weeks[id] || {}; for (let d = 0; d < 7; d++) if (inPeriod(id, d) && empRanges(empId, d, w).length) c++; } return c; }
+// hours someone can work in the period without passing their annual income cap (Japan); Infinity when there is no cap
+function capHoursFor(e, days) { if (!isJP() || !(Number(e.annualCap) > 0) || !(Number(e.wage) > 0)) return Infinity; return Number(e.annualCap) * days / 365 / (Number(e.wage) * 1.05); }
+const periodTarget = e => Math.min(e.hours * periodDays() / 7, capHoursFor(e, periodDays()));
+// estimated pay in the period: base + 25% for night hours (22:00–5:00), hours over 8 a day and over the weekly limit
+function weekPayOf(e, w, days) {
+  const wage = Number(e.wage) || 0; let wk = 0, dOT = 0, extra = 0;
+  for (const d of days) {
+    const rs = empRanges(e.id, d, w); if (!rs.length) continue;
+    const raw = rs.reduce((a, r) => a + rangeHours(r), 0); const wh = raw - breakFor(raw); wk += wh; const ot = Math.max(0, wh - 8); dOT += ot;
+    let night = 0; for (const r of rs) { const [a, b] = rMin(d, r); night += Math.max(0, Math.min(b, 1740) - Math.max(a, 1320)) + Math.max(0, Math.min(b, 300) - Math.max(a, 0)); }
+    extra += night / 60 + ot;
+  }
+  extra += Math.max(0, wk - dOT - legalWeek()); return wage * wk + 0.25 * wage * extra;
+}
+function periodPayOf(e) { let pay = 0; for (const id of periodWeeks()) pay += weekPayOf(e, S.weeks[id] || {}, activeDays(id)); return pay; }
+const activeEmps = () => S.employees.filter(e => e.active !== false);
+function needFor(key) { const w = week(); if (w.needs && w.needs[key] != null) return Number(w.needs[key]); return Number(cfg().defaultNeeds?.[key] ?? 0); }
+/* unavailability = time ranges per person per day; presets are just well-known ranges */
+const PRESETS = { all: { s: '00:00', e: '00:00' }, am: { s: '00:00', e: '13:00' }, pm: { s: '13:00', e: '19:00' }, night: { s: '19:00', e: '06:00' } };
+function unavailRanges(w, empId, d) { const u = (w.unavailable || {})[empId]; if (!u || Array.isArray(u)) return []; return (u[String(d)] || []).map(r => rMin(d, r)); }
+function isUnavail(w, empId, d, a, e) { if (minorNight(empId, a, e)) return true; return unavailRanges(w, empId, d).some(([ua, ue]) => ua < e && a < ue); }
+function unavailDay(w, empId, d) { return unavailRanges(w, empId, d).some(([a, e]) => a <= 0 && e >= 1440); }
+function unavailBlock(w, empId, d, bid) { const b = blocksFor(d).find(x => x.id === bid); if (!b) return false; const [a, e] = blockRange(b); return isUnavail(w, empId, d, a, e); }
+function hasPreset(w, empId, d, key) { const p = PRESETS[key]; const u = (w.unavailable || {})[empId]; return !!u && !Array.isArray(u) && (u[String(d)] || []).some(r => r.s === p.s && r.e === p.e); }
+/* events raise the number of people needed in a time range */
+const events = () => (week().events || []);
+function eventsAt(d, m) { return events().filter(ev => ev.d === d && (() => { const [a, e] = rMin(d, ev); return a <= m && m + 30 <= e; })()); }
+function blockAt(d, m) { return blocksFor(d).find(b => { const [a, e] = blockRange(b); return a <= m && m + 30 <= e && needFor(d + '_' + b.id) > 0; }); }
+function needAt(d, m) { const b = blockAt(d, m); if (!b) return 0; let n = needFor(d + '_' + b.id); for (const ev of eventsAt(d, m)) { const k = Number(ev.n) || 0; n = ev.mode === 'add' ? n + k : Math.max(n, k); } return n; }
+function blockNeedMax(d, b) { const [a, e] = blockRange(b); let mx = 0; for (let m = a; m < e; m += 30) mx = Math.max(mx, needAt(d, m)); return mx; }
+function blockEvents(d, b) { const [p, q] = blockRange(b); return events().filter(ev => ev.d === d && (() => { const [x, y] = rMin(d, ev); return x < q && p < y; })()); }
+/* load = how many people's work each present person carries (3 needed, 2 present = 1.5) */
+function loadAt(d, m, emps) { const p = presentAt(d, m, emps); const n = needAt(d, m); return p > 0 && p < n ? n / p : 1; }
+function rangeLoadMin(d, a, e, emps) { let sum = 0, cnt = 0; for (let m = a; m < e; m += 30) { sum += loadAt(d, m, emps); cnt++; } return cnt ? sum / cnt : 1; }
+function rangeLoad(empId, d, r, emps) { const [a, e] = rMin(d, r); return rangeLoadMin(d, a, e, emps); }
+function weekLoadOf(empId, emps, w = week()) { let h = 0; for (let d = 0; d < 7; d++) for (const r of empRanges(empId, d, w)) { const [a, e] = rMin(d, r); for (let m = a; m < e; m += 30) h += 0.5 * loadAt(d, m, emps); } return h; }
+function empById(id) { return S.employees.find(e => e.id === id); }
+function empRanges(empId, d, w = week()) { return ((w.schedule || {})[empId] || {})[String(d)] || []; }
+function dayRawOf(empId, d, w = week()) { return empRanges(empId, d, w).reduce((a, r) => a + rangeHours(r), 0); }
+function dayHoursOf(empId, d, w = week()) { const raw = dayRawOf(empId, d, w); return raw - breakFor(raw); }
+function weekHoursOf(empId, w = week()) { let h = 0; for (let d = 0; d < 7; d++) h += dayHoursOf(empId, d, w); return h; }
+function daysWorkedOf(empId, w = week()) { let n = 0; for (let d = 0; d < 7; d++) if (empRanges(empId, d, w).length) n++; return n; }
+function chunksOf(b, rules) {
+  const [a, e] = blockRange(b); const h = (e - a) / 60; const pref = Number(rules.shiftLength) || 8;
+  let n = Math.max(1, Math.round(h / pref)); while (h / n > rules.maxHoursPerDay && n < 12) n++;
+  const minS = Math.max(0.5, Number(rules.minShift) || 3); while (n > 1 && h / n < minS) n--;
+  const out = []; let cur = a;
+  for (let i = 0; i < n; i++) { let end = i === n - 1 ? e : a + Math.round(((e - a) * (i + 1) / n) / 30) * 30; if (end <= cur) end = Math.min(e, cur + 30); if (end > e) end = e; out.push([cur, end]); cur = end; if (cur >= e) break; }
+  return out;
+}
+function slotsAll() {
+  const out = []; const rules = cfg().rules; const minM = Math.max(0.5, Number(rules.minShift) || 3) * 60;
+  for (let d = 0; d < 7; d++) {
+    const evr = events().filter(ev => ev.d === d).map(ev => rMin(d, ev));
+    const hardAt = (a, e) => evr.some(([x, y]) => x < e && a < y);
+    for (const b of blocksFor(d)) {
+      const need = needFor(d + '_' + b.id); const [ba, be] = blockRange(b);
+      // chunk boundaries, plus event edges when both sides stay at least one minimum shift long
+      const bounds = [ba]; for (const [, e] of chunksOf(b, rules)) bounds.push(e);
+      if (need) for (const [x, y] of evr) for (const edge of [x, y]) {
+        if (edge <= ba || edge >= be || bounds.includes(edge)) continue;
+        const i = bounds.findIndex(v => v > edge); const prev = bounds[i - 1], next = bounds[i];
+        if (edge - prev >= minM && next - edge >= minM) bounds.splice(i, 0, edge);
+      }
+      // hard = inside a busy time (event): the minimum there is never negotiable
+      for (let i = 0; i + 1 < bounds.length; i++) { const a = bounds[i], e = bounds[i + 1]; out.push({ key: `${d}_${b.id}_${i}`, d, block: b, start: a, end: e, hours: slotH(a, e), need, hard: need > 0 && hardAt(a, e), rn: roleNeed(need) }); }
+      if (!need) continue;
+      // extra people for events inside this block: a separate slot over the event, at least one minimum-length shift
+      for (const ev of events()) {
+        if (ev.d !== d) continue; let [a, e] = rMin(d, ev); a = Math.max(a, ba); e = Math.min(e, be); if (e <= a) continue;
+        const k = Number(ev.n) || 0; const extra = ev.mode === 'add' ? k : Math.max(0, k - need); if (!extra) continue;
+        if (e - a < minM) { e = Math.min(be, a + minM); a = Math.max(ba, e - minM); }
+        out.push({ key: `${d}_${b.id}_${ev.id}`, d, block: b, start: a, end: e, hours: slotH(a, e), need: extra, ev: true, hard: true });
+      }
+    }
+  }
+  return out;
+}
+function presentAt(d, m, emps) { return emps.filter(e => empRanges(e.id, d).some(r => { const [a, b] = rMin(d, r); return a <= m && b >= m + 30; })).length; }
+function blockCoverage(d, b, emps) {
+  const [a, e] = blockRange(b); let min = Infinity, short = 0, hardShort = 0, softShort = 0, needMax = 0, loadMax = 1, minP = Infinity;
+  for (let m = a; m < e; m += 30) { const p = presentAt(d, m, emps); const n = needAt(d, m); min = Math.min(min, p); needMax = Math.max(needMax, n); if (p < n) { short = Math.max(short, n - p); if (eventsAt(d, m).length) hardShort = Math.max(hardShort, n - p); else softShort = Math.max(softShort, n - p); minP = Math.min(minP, p); if (p > 0) loadMax = Math.max(loadMax, n / p); } }
+  if (min === Infinity) min = 0; if (minP === Infinity) minP = min;
+  const people = emps.filter(x => empRanges(x.id, d).some(r => { const [ra, re] = rMin(d, r); return ra < e && a < re; }));
+  return { min, people, short, hardShort, softShort, needMax, loadMax, minP };
+}
+function hoursLevel(e, h, tgt = e.hours, legal = legalWeek()) { const diff = h - tgt; if (h > legal + 0.01) return 'bad'; if (diff > 0.01) return 'warn'; if (diff < -0.01) return 'under'; return 'ok'; }
+function rangeConflict(empId, d, r) { const [a, e] = rMin(d, r); return isUnavail(week(), empId, d, a, e); }
+
+/* ---------- migrations ---------- */
+function normalizeConfig(raw) {
+  const base = DEFAULT_CONFIG(); const c = Object.assign({}, base, raw || {});
+  if (!(raw && Array.isArray(raw.blocks) && raw.blocks.length) && Array.isArray(c.shifts)) { c.blocks = []; for (const s of c.shifts) { c.blocks.push({ id: s.id, start: s.start, end: s.end }); if (s.start2 && s.end2) c.blocks.push({ id: s.id + 'b', start: s.start2, end: s.end2 }); } }
+  delete c.shifts;
+  // per-weekday hours; older configs had one list of blocks shared by every day
+  const days = {};
+  if (raw && raw.days && typeof raw.days === 'object') { for (let d = 0; d < 7; d++) days[d] = (Array.isArray(raw.days[d]) ? raw.days[d] : []).filter(b => b && b.id && b.start && b.end).map(b => ({ id: b.id, start: b.start, end: b.end })); }
+  else { const bl = Array.isArray(c.blocks) && c.blocks.length ? c.blocks : base.days[0]; for (let d = 0; d < 7; d++) days[d] = bl.map(b => ({ id: b.id, start: b.start, end: b.end })); }
+  c.days = days; delete c.blocks;
+  c.rules = Object.assign({}, base.rules, c.rules || {});
+  if (raw && raw.rules && raw.rules.maxBlocksPerDay == null && raw.rules.maxShiftsPerDay != null) c.rules.maxBlocksPerDay = raw.rules.maxShiftsPerDay;
+  delete c.rules.maxShiftsPerDay;
+  if (!c.defaultNeeds) c.defaultNeeds = base.defaultNeeds;
+  return c;
+}
+function migrateWeek(w) {
+  if (w.schedule && Object.keys(w.schedule).some(k => /^\d_/.test(k))) {
+    const sch = {};
+    for (const [key, ids] of Object.entries(w.schedule)) { if (!/^\d_/.test(key)) continue; const [d, bid] = key.split('_'); const b = blocksFor(Number(d)).find(x => x.id === bid); if (!b || !Array.isArray(ids)) continue; for (const id of ids) { (sch[id] ||= {}); (sch[id][d] ||= []).push({ s: b.start, e: b.end }); } }
+    for (const id of Object.keys(sch)) for (const d of Object.keys(sch[id])) sch[id][d].sort((x, y) => toMin(x.s) - toMin(y.s));
+    w.schedule = sch;
+  }
+  if (w.unavailable) for (const [id, u] of Object.entries(w.unavailable)) {
+    if (!Array.isArray(u)) continue; const o = {};
+    for (const code of u) { if (/^d\d$/.test(code)) (o[code.slice(1)] ||= []).push({ s: '00:00', e: '00:00' }); else { const [d, bid] = code.split('_'); const b = blocksFor(Number(d)).find(x => x.id === bid); if (b) (o[d] ||= []).push({ s: b.start, e: b.end }); } }
+    w.unavailable[id] = o;
+  }
+  return w;
+}
+
+/* ---------- scheduler: busy times (events) first and always, then the normal minimum, then contract hours; relax rules only as far as each slot deserves ---------- */
+function newStats(emps) { const st = {}; for (const e of emps) st[e.id] = { hours: 0, dayBlocks: Array(7).fill(0), dayHours: Array(7).fill(0), days: 0, blk: Array.from({ length: 7 }, () => new Set()) }; return st; }
+function applyStat(st, id, s) { const x = st[id]; x.hours += s.hours; if (x.dayBlocks[s.d] === 0) x.days++; if (!x.blk[s.d].has(s.block.id)) { x.blk[s.d].add(s.block.id); x.dayBlocks[s.d]++; } x.dayHours[s.d] += s.hours; }
+function statsFrom(asg, slots, emps) { const st = newStats(emps); for (const s of slots) for (const id of (asg[s.key] || [])) if (st[id]) applyStat(st, id, s); return st; }
+// relax 0 = contract hours · 1 = a bit over contract (30 h → 37.5 h, 20 h → 26 h) · 2 = up to 40 h, busy times only
+// capW = this week's hard ceiling (legal limit minus hours already worked outside the period, and the income cap pace)
+function weekCap(e, relax) { const L = Math.min(legalWeek(), e.capW ?? Infinity); if (relax <= 0) return Math.min(e.hours, L); return Math.min(L, relax >= 2 ? hardCapOf(e) : softCapOf(e)); }
+// how far over contract a week may go: a little for normal needs, more for busy times (doGenerate sets the period-aware values softW / hardW)
+const softCapOf = e => e.softW ?? Math.max(e.hours * 1.25, e.hours + 6);
+const hardCapOf = e => e.hardW ?? Math.max(e.hours * 1.25, e.hours + 10);
+function ownOverlap(id, s, asg, slots) { for (const o of slots) { if (o.d !== s.d || o.key === s.key) continue; if (o.start < s.end && s.start < o.end && (asg[o.key] || []).includes(id)) return true; } return false; }
+// relax 0 = normal rules · 1 = may go over contract · 2 = up to 40 h and one extra day (max 6) — level 2 only for busy-time slots
+function canTake(e, s, st, asg, rules, w, relax, slots) {
+  if (!s.hard) relax = Math.min(relax, 1);
+  if ((asg[s.key] || []).includes(e.id)) return false;
+  if (isUnavail(w, e.id, s.d, s.start, s.end)) return false;
+  const x = st[e.id];
+  if (!x.blk[s.d].has(s.block.id) && x.dayBlocks[s.d] >= rules.maxBlocksPerDay) return false;
+  if (x.dayHours[s.d] + s.hours > rules.maxHoursPerDay + 1e-9) return false;
+  const maxDays = Math.min(6, Number(rules.maxDaysPerWeek) + (relax >= 2 ? 1 : 0));
+  if (x.dayBlocks[s.d] === 0 && x.days >= maxDays) return false;
+  if (x.hours + s.hours > weekCap(e, relax) + 1e-9) return false;
+  if (ownOverlap(e.id, s, asg, slots)) return false;
+  if (!restOkSlot(e.id, s, asg, slots)) return false;
+  return true;
+}
+// rest between this slot and the person's slots on the neighbouring days
+function restOkSlot(id, s, asg, slots) {
+  if (!minRestH()) return true;
+  const mine = dd => slots.filter(o => o.d === dd && (asg[o.key] || []).includes(id));
+  return restGapOk(id, s.d, s.start, s.end, dd => Math.max(-Infinity, ...mine(dd).map(o => o.end)), dd => Math.min(Infinity, ...mine(dd).map(o => o.start)));
+}
+function costOf(asg, slots, emps, rules) {
+  const st = statsFrom(asg, slots, emps); let c = 0;
+  // shortage in a busy time is almost unacceptable; elsewhere it costs about as much as pushing one person ~7 h over contract; extra people in busy times are free
+  for (const s of slots) { if (s.fx) continue; const n = (asg[s.key] || []).length; c += n < s.need ? (s.need - n) * (s.hard ? 5000 : 200) * Math.max(1, s.hours / 4) : s.hard ? 0 : (n - s.need) * 15 * s.hours; }
+  // below contract is a rule, not a preference: it costs far more than the same amount over contract
+  for (const e of emps) { const x = st[e.id]; const diff = x.hours - e.hours; c += diff < -0.01 ? 40 * diff * diff + 300 : 4 * diff * diff; if (x.hours > legalWeek()) c += 500; if (x.hours === 0 && e.hours > 0) c += 400; if (x.days > rules.maxDaysPerWeek) c += 120; if (rules.weekendFair !== false) { const wk = (x.dayBlocks[5] > 0 ? 1 : 0) + (x.dayBlocks[6] > 0 ? 1 : 0); c += 25 * wk * wk; } }
+  // a missing role costs almost as much as a missing person in a busy time; shifts outside someone's preferred time cost a little
+  const em = {}; for (const e of emps) em[e.id] = e;
+  for (const s of slots) {
+    const ids = asg[s.key] || [];
+    if (s.rn) for (const [rid, mn] of Object.entries(s.rn)) { const cnt = ids.filter(id => hasRole(em[id], rid)).length; if (cnt < mn) c += (mn - cnt) * 3000; }
+    for (const id of ids) if (em[id] && prefMatch(em[id], s) < 0) c += 3 * s.hours;
+  }
+  return c;
+}
+function buildOne(slots, emps, w, rules, temp) {
+  const asg = {}; for (const s of slots) asg[s.key] = [];
+  const st = newStats(emps);
+  const em = {}; for (const e of emps) em[e.id] = e;
+  // fixed shifts go in first, whenever the person is available that day
+  for (const e of emps) for (const f of (e.fixed || [])) for (const s of slots) {
+    if (s.d !== f.d || s.block.id !== f.b || s.ev || (s.fx && s.fx !== e.id) || asg[s.key].includes(e.id) || isUnavail(w, e.id, s.d, s.start, s.end)) continue;
+    if (st[e.id].dayHours[s.d] + s.hours > rules.maxHoursPerDay + 1e-9) continue; // a long block: one shift of it, not all of it
+    asg[s.key].push(e.id); applyStat(st, e.id, s);
+  }
+  const need = slots.filter(s => s.need > 0);
+  const avail = s => emps.filter(e => !isUnavail(w, e.id, s.d, s.start, s.end)).length;
+  // scarcest slots first (few people available per person needed) — weekends are no longer served last
+  const order = need.map(s => ({ s, r: avail(s) / s.need + (Math.random() - .5) * temp })).sort((a, b) => a.r - b.r).map(o => o.s);
+  const score = (e, s) => {
+    const x = st[e.id]; let sc = (e.hours - x.hours) / Math.max(1, s.hours);
+    if (x.dayBlocks[s.d] > 0) sc += 0.8; else sc -= 0.25 * Math.max(0, 3 - (rules.maxDaysPerWeek - x.days));
+    if (x.hours === 0) sc += 0.6;
+    sc += 0.5 * prefMatch(e, s);
+    return sc + (Math.random() - .5) * temp * 2;
+  };
+  const pick = (cands, s) => { const sc = cands.map(e => ({ e, v: score(e, s) })).sort((a, b) => b.v - a.v); const idx = temp === 0 ? 0 : Math.min(sc.length - 1, Math.floor(-Math.log(Math.random()) * temp)); return sc[idx].e; };
+  const fill = (relax, onlyHard) => { for (const s of order) { if (onlyHard && !s.hard) continue; while (asg[s.key].length < s.need) { const c = emps.filter(e => canTake(e, s, st, asg, rules, w, relax, slots)); if (!c.length) break; const e = pick(c, s); asg[s.key].push(e.id); applyStat(st, e.id, s); } } };
+  // every role first (a manager in each block), then the plain head count
+  const roleFill = (relax) => { for (const s of order) { if (!s.rn) continue; for (const [rid, mn] of Object.entries(s.rn)) { while (asg[s.key].filter(id => hasRole(em[id], rid)).length < mn && asg[s.key].length < s.need) { const c = emps.filter(e => hasRole(e, rid) && canTake(e, s, st, asg, rules, w, relax, slots)); if (!c.length) break; const e = pick(c, s); asg[s.key].push(e.id); applyStat(st, e.id, s); } } } };
+  roleFill(0); roleFill(1);
+  fill(0, true); fill(0, false);
+  if (rules.fillContract !== false) {
+    // everyone up to their contract: first with slots that fit inside it, then (rather than leaving anyone short) with a slot that takes them a little over
+    const toContract = (relax, slack) => {
+      let progress = true, guard = 0;
+      while (progress && guard++ < 300) {
+        progress = false;
+        const under = emps.filter(e => e.hours - st[e.id].hours > 0.01).sort((a, b) => (b.hours - st[b.id].hours) - (a.hours - st[a.id].hours));
+        for (const e of under) {
+          const rem = e.hours - st[e.id].hours;
+          // short slots first (busy ones before the rest), then spare hours go to busy times, then anywhere
+          const tier = s => asg[s.key].length < s.need ? (s.hard ? 0 : 1) : (s.hard ? 2 : 3);
+          const opts = need.filter(s => s.hours <= rem + slack && canTake(e, s, st, asg, rules, w, relax, slots))
+            .sort((a, b) => (tier(a) - tier(b)) || ((asg[a.key].length - a.need) - (asg[b.key].length - b.need)) || (Math.abs(rem - a.hours) - Math.abs(rem - b.hours)) || (Math.random() - .5));
+          if (opts.length) { asg[opts[0].key].push(e.id); applyStat(st, e.id, opts[0]); progress = true; }
+        }
+      }
+    };
+    toContract(0, 2); toContract(1, 6);
+  }
+  fill(1, true); fill(1, false); fill(2, true);
+  return asg;
+}
+// move people out of over-staffed slots into short ones
+function repair(asg, slots, emps, w, rules, locked = new Set()) {
+  const need = slots.filter(s => s.need > 0);
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (const s of need) while (asg[s.key].length < s.need) {
+      let done = false;
+      for (const o of need) {
+        if (o.key === s.key || asg[o.key].length <= o.need) continue;
+        for (const id of asg[o.key].slice()) {
+          if (locked.has(o.key + '|' + id)) continue;
+          const e = emps.find(x => x.id === id); if (!e) continue;
+          const trial = Object.assign({}, asg, { [o.key]: asg[o.key].filter(x => x !== id) });
+          if (canTake(e, s, statsFrom(trial, slots, emps), trial, rules, w, 2, slots)) { asg[o.key] = trial[o.key]; asg[s.key].push(id); done = moved = true; break; }
+        }
+        if (done) break;
+      }
+      if (!done) break;
+    }
+    if (!moved) break;
+  }
+}
+function improve(asg, slots, emps, w, rules, moves, locked = new Set()) {
+  let best = costOf(asg, slots, emps, rules);
+  const open = slots.filter(s => s.need > 0); if (!open.length) return best;
+  for (let i = 0; i < moves; i++) {
+    const shortS = open.filter(s => asg[s.key].length < s.need);
+    const a = open[Math.floor(Math.random() * open.length)];
+    if (!asg[a.key].length) continue;
+    const idx = Math.floor(Math.random() * asg[a.key].length); const id = asg[a.key][idx]; if (locked.has(a.key + '|' + id)) continue;
+    const e = emps.find(x => x.id === id); if (!e) continue;
+    const b = shortS.length && Math.random() < 0.6 ? shortS[Math.floor(Math.random() * shortS.length)] : open[Math.floor(Math.random() * open.length)];
+    if (b.key === a.key) continue;
+    const trial = JSON.parse(JSON.stringify(asg));
+    trial[a.key].splice(idx, 1);
+    if (Math.random() < 0.5 || !trial[b.key].length) {
+      if (!canTake(e, b, statsFrom(trial, slots, emps), trial, rules, w, 2, slots)) continue;
+      trial[b.key].push(id);
+    } else {
+      const j = Math.floor(Math.random() * trial[b.key].length); const id2 = trial[b.key][j]; const e2 = emps.find(x => x.id === id2); if (!e2 || id2 === id || locked.has(b.key + '|' + id2)) continue;
+      trial[b.key].splice(j, 1);
+      const st = statsFrom(trial, slots, emps);
+      if (!canTake(e, b, st, trial, rules, w, 2, slots) || !canTake(e2, a, st, trial, rules, w, 2, slots)) continue;
+      trial[b.key].push(id); trial[a.key].push(id2);
+    }
+    const c = costOf(trial, slots, emps, rules);
+    if (c < best) { best = c; for (const k of Object.keys(asg)) asg[k] = trial[k]; }
+  }
+  return best;
+}
+// systematic local search on the best candidate: every add, drop, move and swap is tried and the best improvement applied, pass after pass,
+// until nothing improves or the time budget is spent
+function polish(asg, slots, emps, w, rules, locked, budgetMs = 1500) {
+  const open = slots.filter(s => s.need > 0); if (!open.length) return costOf(asg, slots, emps, rules);
+  const em = {}; for (const e of emps) em[e.id] = e;
+  let best = costOf(asg, slots, emps, rules); const t0 = Date.now();
+  for (let pass = 0; pass < 60 && Date.now() - t0 < budgetMs; pass++) {
+    let mv = null;
+    const consider = trial => { const c = costOf(trial, slots, emps, rules); if (c < best - 1e-9 && (!mv || c < mv.c)) mv = { c, trial }; };
+    const st0 = statsFrom(asg, slots, emps);
+    for (const s of open) {
+      for (const e of emps) if (!asg[s.key].includes(e.id) && canTake(e, s, st0, asg, rules, w, 2, slots)) consider(Object.assign({}, asg, { [s.key]: asg[s.key].concat(e.id) }));
+      for (const id of asg[s.key]) {
+        if (locked.has(s.key + '|' + id)) continue; const e = em[id]; if (!e) continue;
+        const without = Object.assign({}, asg, { [s.key]: asg[s.key].filter(x => x !== id) }); consider(without);
+        const st = statsFrom(without, slots, emps);
+        for (const o of open) {
+          if (o.key === s.key) continue;
+          if (canTake(e, o, st, without, rules, w, 2, slots)) consider(Object.assign({}, without, { [o.key]: without[o.key].concat(id) }));
+          for (const id2 of without[o.key]) {
+            if (id2 === id || locked.has(o.key + '|' + id2)) continue; const e2 = em[id2]; if (!e2 || (asg[s.key].includes(id2))) continue;
+            const t2 = Object.assign({}, without, { [o.key]: without[o.key].filter(x => x !== id2) }); const st2 = statsFrom(t2, slots, emps);
+            if (!canTake(e, o, st2, t2, rules, w, 2, slots) || !canTake(e2, s, st2, t2, rules, w, 2, slots)) continue;
+            t2[o.key] = t2[o.key].concat(id); t2[s.key] = t2[s.key].concat(id2); consider(t2);
+          }
+        }
+      }
+    }
+    if (!mv) break;
+    for (const k of Object.keys(asg)) asg[k] = mv.trial[k]; best = mv.c;
+  }
+  return best;
+}
+function mergeRanges(d, rs) { const m = rs.map(r => rMin(d, r)).sort((x, y) => x[0] - y[0]); const out = []; for (const [a, e] of m) { const last = out[out.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], e); else out.push([a, e]); } return out.map(([a, e]) => ({ s: minLabel(a), e: minLabel(e) })); }
+/* helpers over a schedule in stored form (sch[id][d] = [{s,e}]) */
+const schRanges = (sch, id, d) => ((sch[id] || {})[d] || []).map(r => rMin(d, r));
+const schRaw = (sch, id, d) => schRanges(sch, id, d).reduce((a, [x, y]) => a + (y - x) / 60, 0);
+const schWorked = (sch, id, d) => { const raw = schRaw(sch, id, d); return raw - breakFor(raw); };
+const schHours = (sch, id) => { let h = 0; for (let d = 0; d < 7; d++) h += schWorked(sch, id, d); return h; };
+const schDays = (sch, id) => { let n = 0; for (let d = 0; d < 7; d++) if (schRanges(sch, id, d).length) n++; return n; };
+const schBlocks = (sch, id, d) => { const out = new Set(); for (const [a, e] of schRanges(sch, id, d)) for (const b of blocksFor(d)) { const [x, y] = blockRange(b); if (x < e && a < y) out.add(b.id); } return out; };
+const schPresent = (sch, emps, d, m) => emps.filter(e => schRanges(sch, e.id, d).some(([a, b]) => a <= m && b >= m + 30)).length;
+// free windows (on the half hour) for a person inside a block: not unavailable, not overlapping their own shifts that day
+function freeWindows(sch, w, e, d, b) {
+  const [x, y] = blockRange(b); const own = schRanges(sch, e.id, d); const out = []; let cur = null;
+  for (let m = x; m < y; m += 30) {
+    const ok = !isUnavail(w, e.id, d, m, m + 30) && !own.some(([a, bb]) => a < m + 30 && m < bb);
+    if (ok) { if (cur) cur[1] = m + 30; else cur = [m, m + 30]; } else if (cur) { out.push(cur); cur = null; }
+  }
+  if (cur) out.push(cur); return out;
+}
+// Japan income caps: does this person's pay for the week stay within their budget with these ranges on day d? (no budget = always yes)
+// pay is counted exactly (breaks, night minutes at +25%), because converting a budget into hours is not exact
+function payFits(sch, e, d, ranges) {
+  if (!(e.payBudget < Infinity)) return true;
+  const mine = Object.assign({}, sch[e.id] || {}); mine[d] = ranges;
+  return weekPayOf(e, { schedule: { [e.id]: mine } }, e.payDays || [0, 1, 2, 3, 4, 5, 6]) <= e.payBudget + 1e-6;
+}
+const withRange = (sch, id, d, a, b) => mergeRanges(d, ((sch[id] || {})[d] || []).concat([{ s: minLabel(a), e: minLabel(b) }]));
+// the best placement of a shift of L minutes inside window [p,q]: moments short of people first (busy times most), then thin moments
+function bestPlace(sch, emps, w, e, d, p, q, L) {
+  let best = null;
+  for (let a = p; a + L <= q; a += 30) {
+    if (!restOkRange(sch, e.id, d, a, a + L) || !payFits(sch, e, d, withRange(sch, e.id, d, a, a + L))) continue;
+    let sc = 0; for (let m = a; m < a + L; m += 30) { const np = schPresent(sch, emps, d, m), nd = needAt(d, m); sc += np < nd ? (eventsAt(d, m).length ? 10 : 3) : -0.3 - 0.1 * (np - nd); }
+    sc += 0.5 * prefMatch(e, { start: a, end: a + L });
+    if (!best || sc > best.sc) best = { a, sc };
+  }
+  return best;
+}
+// a fixed shift whose whole slot could not be given (part of the block marked unavailable): give the available part, one minimum shift or longer
+function ensureFixed(sch, emps, w, rules, act) {
+  const minM = Math.max(0.5, Number(rules.minShift) || 3) * 60;
+  for (const e of emps) for (const f of (e.fixed || [])) {
+    const d = f.d; if (!act.includes(d)) continue; const b = blocksFor(d).find(x => x.id === f.b); if (!b || needFor(d + '_' + b.id) <= 0) continue;
+    const [x, y] = blockRange(b); if (schRanges(sch, e.id, d).some(([a, bb]) => a < y && x < bb)) continue;
+    const blocks = schBlocks(sch, e.id, d); if (blocks.size >= rules.maxBlocksPerDay) continue;
+    if (!blocks.size && schDays(sch, e.id) >= Number(rules.maxDaysPerWeek)) continue;
+    const dayLeftM = maxAddable(sch, e.id, d, rules.maxHoursPerDay); const weekLeft = Math.min(legalWeek(), e.capW ?? Infinity) - schHours(sch, e.id);
+    const win = freeWindows(sch, w, e, d, b).sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0]; if (!win) continue;
+    let L = Math.min(win[1] - win[0], dayLeftM, Math.floor(weekLeft * 2) * 30, Math.max(minM, Math.round((Number(rules.shiftLength) || 8) * 2) * 30));
+    let pl = null; for (; L >= minM && !pl; L -= 30) pl = bestPlace(sch, emps, w, e, d, win[0], win[1], L); // a shorter shift when the rest rule blocks the long one
+    if (!pl) continue; L += 30;
+    (sch[e.id] ||= {}); (sch[e.id][d] ||= []).push({ s: minLabel(pl.a), e: minLabel(pl.a + L) }); sch[e.id][d] = mergeRanges(d, sch[e.id][d]);
+  }
+}
+// after the slot stage, moments that are still short are covered by extending someone's adjacent shift or adding a new one:
+// mode 'event' = people missing in a busy time (may go to the busy-time limits: one extra day, up to the legal week),
+// 'role' = a role missing while others work, 'soft' = people missing outside busy times (a little over contract at most)
+function coverGaps(sch, emps, w, rules, act, mode) {
+  const minM = Math.max(0.5, Number(rules.minShift) || 3) * 60; const hard = mode === 'event';
+  const capOf = e => Math.min(legalWeek(), e.capW ?? Infinity, hard ? hardCapOf(e) : softCapOf(e));
+  const maxDays = Math.min(6, Number(rules.maxDaysPerWeek) + (hard ? 1 : 0));
+  const presentIds = (d, m) => emps.filter(e => schRanges(sch, e.id, d).some(([a, b]) => a <= m && b >= m + 30));
+  const missing = (d, m) => {
+    const nd = needAt(d, m); if (nd <= 0) return null; const pr = presentIds(d, m);
+    if (mode === 'role') { const rn = roleNeed(nd); if (!rn || !pr.length) return null; const miss = Object.keys(rn).filter(rid => pr.filter(x => hasRole(x, rid)).length < rn[rid]); return miss.length ? { roles: miss } : null; }
+    if (pr.length >= nd) return null; if (hard !== (eventsAt(d, m).length > 0)) return null; return { k: nd - pr.length };
+  };
+  const skip = new Set();
+  for (let guard = 0; guard < 600; guard++) {
+    let gap = null;
+    for (const d of act) { for (const b of blocksFor(d)) { if (needFor(d + '_' + b.id) <= 0) continue; const [x, y] = blockRange(b); for (let m = x; m < y && !gap; m += 30) { if (skip.has(d + ':' + m)) continue; const ms = missing(d, m); if (ms) gap = Object.assign({ d, m, b }, ms); } if (gap) break; } if (gap) break; }
+    if (!gap) return;
+    const { d, m, b } = gap; const [x, y] = blockRange(b); let best = null;
+    if (S.dbgCover) console.log('[coverGaps]', mode, 'gap at', d, m, JSON.stringify(gap.k ?? gap.roles));
+    for (const e of emps) {
+      if (gap.roles && !gap.roles.some(rid => hasRole(e, rid))) continue;
+      const own = schRanges(sch, e.id, d); if (own.some(([a, bb]) => a <= m && bb >= m + 30) || isUnavail(w, e.id, d, m, m + 30)) continue;
+      const blocks = schBlocks(sch, e.id, d); if (!blocks.has(b.id) && blocks.size >= rules.maxBlocksPerDay) continue;
+      if (!blocks.size && schDays(sch, e.id) >= maxDays) continue;
+      const win = freeWindows(sch, w, e, d, b).find(([p, q]) => p <= m && m + 30 <= q); if (!win) continue;
+      const cands = [];
+      for (const [a, bb] of own) { if (bb <= m && win[0] <= bb) cands.push([bb, m + 30, a, m + 30]); if (a >= m + 30 && a <= win[1]) cands.push([m, a, m, bb]); } // extend a shift up to the moment
+      for (let a = Math.max(win[0], m + 30 - minM); a <= m && a + minM <= win[1]; a += 30) cands.push([a, a + minM, a, a + minM]); // or a new shift
+      for (const [a, bb, ra, rb] of cands) {
+        if (a < x || bb > y) continue;
+        const raw = schRaw(sch, e.id, d) + (bb - a) / 60; const worked = raw - breakFor(raw); if (worked > rules.maxHoursPerDay + 1e-9) continue;
+        const total = schHours(sch, e.id) - schWorked(sch, e.id, d) + worked; if (total > capOf(e) + 1e-9) continue;
+        if (!restOkRange(sch, e.id, d, ra, rb) || !payFits(sch, e, d, withRange(sch, e.id, d, a, bb))) continue;
+        // least strain first: people below contract, then the smallest overrun; extending beats a new shift; preferred time of day counts a little
+        const sc = (e.hours - total) * 2 - (rb - ra === bb - a ? 1 : 0) + 0.5 * prefMatch(e, { start: ra, end: rb }) - (bb - a) / 600;
+        if (!best || sc > best.sc) best = { sc, e, a, bb };
+      }
+    }
+    if (S.dbgCover) console.log('[coverGaps]', best ? `add ${best.e.name} ${best.a}-${best.bb}` : 'nobody fits');
+    if (!best) { skip.add(d + ':' + m); continue; }
+    (sch[best.e.id] ||= {}); (sch[best.e.id][d] ||= []).push({ s: minLabel(best.a), e: minLabel(best.bb) }); sch[best.e.id][d] = mergeRanges(d, sch[best.e.id][d]);
+  }
+}
+// half hours of someone's shifts that can go without leaving a moment short: not inside a fixed shift, the shift keeps its minimum length
+function slackHalfHours(sch, emps, e, act, rules) {
+  const minM = Math.max(0.5, Number(rules.minShift) || 3) * 60; const out = [];
+  const isFixed = (d, a, b) => (e.fixed || []).some(f => f.d === d && blocksFor(d).some(bl => bl.id === f.b && blockRange(bl)[0] < b && a < blockRange(bl)[1]));
+  for (const d of act) ((sch[e.id] || {})[d] || []).forEach((r, i) => {
+    const [a, b] = rMin(d, r); if (isFixed(d, a, b)) return;
+    let p = a, q = b; // from either end, while the moment has one more person than needed
+    while (q - 30 >= p + minM && schPresent(sch, emps, d, q - 30) > needAt(d, q - 30)) { out.push({ d, i, end: 'e', m: q - 30 }); q -= 30; }
+    while (p + 30 <= q - minM && schPresent(sch, emps, d, p) > needAt(d, p)) { out.push({ d, i, end: 's', m: p }); p += 30; }
+  });
+  return out;
+}
+// anyone still below contract after topUp gets new shifts: a free window of at least one minimum shift inside an open block,
+// within the day, block, day-count, weekly and rest limits, placed where people are missing
+function addShifts(sch, emps, w, rules, act) {
+  const minM = Math.max(0.5, Number(rules.minShift) || 3) * 60;
+  const order = emps.slice().sort((p, q) => (q.hours - schHours(sch, q.id)) - (p.hours - schHours(sch, p.id)));
+  for (const e of order) {
+    let guard = 0;
+    while (e.hours - schHours(sch, e.id) > 0.01 && guard++ < 30) {
+      const gap = e.hours - schHours(sch, e.id); const weekLeft = Math.min(legalWeek(), e.capW ?? Infinity) - schHours(sch, e.id);
+      let best = null;
+      for (const d of act) {
+        const blocks = schBlocks(sch, e.id, d); const newDay = !blocks.size;
+        if (newDay && schDays(sch, e.id) >= Number(rules.maxDaysPerWeek)) continue;
+        const dayLeftM = maxAddable(sch, e.id, d, rules.maxHoursPerDay); if (dayLeftM < minM) continue;
+        for (const b of blocksFor(d)) {
+          if (needFor(d + '_' + b.id) <= 0) continue;
+          if (!blocks.has(b.id) && blocks.size >= rules.maxBlocksPerDay) continue;
+          for (const [p, q] of freeWindows(sch, w, e, d, b)) {
+            // the week limit counts worked hours (after the break), the day limit is searched with the break included
+            let L = Math.min(q - p, dayLeftM, Math.max(minM, Math.ceil(gap * 2) * 30));
+            while (L >= minM && schHours(sch, e.id) - schWorked(sch, e.id, d) + (schRaw(sch, e.id, d) + L / 60) - breakFor(schRaw(sch, e.id, d) + L / 60) > Math.min(legalWeek(), e.capW ?? Infinity) + 1e-9) L -= 30;
+            let pl = null; for (; L >= minM && !pl; L -= 30) pl = bestPlace(sch, emps, w, e, d, p, q, L); // shorter when the rest rule blocks the long one
+            if (!pl) continue; L += 30;
+            let sc = pl.sc - (newDay ? 0.5 : 0) - (rules.weekendFair !== false && d >= 5 ? 1 : 0);
+            if (!best || sc > best.sc) best = { sc, d, a: pl.a, L };
+          }
+        }
+      }
+      if (!best) {
+        // nothing fits under the weekly limit but the contract is still short: a new minimum shift paid for by trimming
+        // the same person's spare half hours elsewhere (where one more person than needed is present)
+        if (weekLeft >= minM / 60 - 1e-9 || weekLeft < 0.5 - 1e-9 || gap <= 0.01) break; // only worth it when at least half an hour is gained
+        const slack = slackHalfHours(sch, emps, e, act, rules); const needTrim = Math.ceil((minM / 60 - Math.max(0, weekLeft)) * 2); if (slack.length < needTrim) break;
+        let placed = null;
+        for (const d of act) {
+          const blocks = schBlocks(sch, e.id, d); if (!blocks.size && schDays(sch, e.id) >= Number(rules.maxDaysPerWeek)) continue;
+          if (maxAddable(sch, e.id, d, rules.maxHoursPerDay) < minM) continue;
+          for (const b of blocksFor(d)) { if (needFor(d + '_' + b.id) <= 0 || (!blocks.has(b.id) && blocks.size >= rules.maxBlocksPerDay)) continue;
+            for (const [p, q] of freeWindows(sch, w, e, d, b)) { if (q - p < minM) continue; const pl = bestPlace(sch, emps, w, e, d, p, q, minM); if (pl && (!placed || pl.sc > placed.sc)) placed = { sc: pl.sc, d, a: pl.a }; } }
+        }
+        if (!placed) break;
+        // trim first (the new shift must not count as slack), then add; Japanese breaks make hours non-linear, so trim more if needed and undo when it cannot fit
+        const backup = JSON.parse(JSON.stringify(sch[e.id] || {})); const capHard = Math.min(legalWeek(), e.capW ?? Infinity);
+        const applyTrim = t => { const r = sch[e.id][t.d][t.i]; const [a, b] = rMin(t.d, r); if (t.end === 'e') r.e = minLabel(b - 30); else r.s = minLabel(a + 30); };
+        const byPos = slack.slice().sort((x, y) => (x.d - y.d) || (x.i - y.i) || (x.end === 'e' ? y.m - x.m : x.m - y.m));
+        let k = 0; for (; k < needTrim; k++) applyTrim(byPos[k]);
+        (sch[e.id] ||= {}); (sch[e.id][placed.d] ||= []).push({ s: minLabel(placed.a), e: minLabel(placed.a + minM) }); sch[e.id][placed.d] = mergeRanges(placed.d, sch[e.id][placed.d]);
+        while (schHours(sch, e.id) > capHard + 1e-9 && k < byPos.length) { const t = byPos[k++]; if (t.d === placed.d) continue; applyTrim(t); }
+        if (schHours(sch, e.id) > capHard + 1e-9) { sch[e.id] = backup; break; }
+        continue;
+      }
+      (sch[e.id] ||= {}); (sch[e.id][best.d] ||= []).push({ s: minLabel(best.a), e: minLabel(best.a + best.L) }); sch[e.id][best.d] = mergeRanges(best.d, sch[e.id][best.d]);
+    }
+  }
+}
+// anyone still below contract gets longer shifts: extend one of their shifts inside its opening block, half an hour at a time,
+// preferring moments that are short of people, then busy times, then the thinnest moments
+function topUp(sch, emps, w, rules) {
+  const hoursOf = id => { let h = 0; for (let d = 0; d < 7; d++) { const raw = ((sch[id] || {})[d] || []).reduce((a, r) => a + rangeHours(r), 0); h += raw - breakFor(raw); } return h; };
+  const present = (d, m) => emps.filter(e => ((sch[e.id] || {})[d] || []).some(r => { const [a, b] = rMin(d, r); return a <= m && b >= m + 30; })).length;
+  for (const e of emps) {
+    let guard = 0; const capHard = Math.min(legalWeek(), e.capW ?? Infinity);
+    while (hoursOf(e.id) < e.hours - 0.01 && guard++ < 200) {
+      let best = null;
+      for (let d = 0; d < 7; d++) {
+        const rs = (sch[e.id] || {})[d] || []; if (!rs.length) continue;
+        // 30 minutes, or 60 when the Japanese break makes the half hour useless (6 h → 6.5 h raw is less paid time) or over the week limit
+        const raw0 = rs.reduce((a, r) => a + rangeHours(r), 0); const w0 = raw0 - breakFor(raw0);
+        const steps = [30, 60].filter(st => { const raw = raw0 + st / 60, wk = raw - breakFor(raw); return wk <= rules.maxHoursPerDay + 1e-9 && wk > w0 + 1e-9 && hoursOf(e.id) - w0 + wk <= capHard + 1e-9; });
+        if (!steps.length) continue;
+        rs.forEach((r, i) => {
+          const [a, b] = rMin(d, r);
+          const blk = blocksFor(d).find(bl => { const [x, y] = blockRange(bl); return x <= a && b <= y && needFor(d + '_' + bl.id) > 0; }); if (!blk) return;
+          const [x, y] = blockRange(blk); const others = rs.filter((_, j) => j !== i).map(o => rMin(d, o));
+          const free = (p, q) => !isUnavail(w, e.id, d, p, q) && !others.some(([oa, ob]) => oa < q && p < ob);
+          for (const step of steps) for (const [p, q, dir] of [[b, b + step, 'e'], [a - step, a, 's']]) {
+            if (p < x || q > y || !free(p, q)) continue;
+            if (!restOkRange(sch, e.id, d, Math.min(a, p), Math.max(b, q)) || !payFits(sch, e, d, withRange(sch, e.id, d, p, q))) continue;
+            const np = present(d, p); const score = (np < needAt(d, p) ? 100 : 0) + (eventsAt(d, p).length ? 10 : 0) - np - (step === 60 ? 0.5 : 0);
+            if (!best || score > best.score) best = { score, d, i, dir, step };
+          }
+        });
+      }
+      if (!best) break;
+      const r = sch[e.id][best.d][best.i]; const [a, b] = rMin(best.d, r);
+      if (best.dir === 'e') r.e = minLabel(b + best.step); else r.s = minLabel(a - best.step);
+      sch[e.id][best.d] = mergeRanges(best.d, sch[e.id][best.d]);
+    }
+  }
+}
+// a fixed shift in a block the person can only partly attend (part of it marked unavailable) gets its own slot over the free part,
+// one minimum shift or longer, so the slot stage places it first like any other fixed shift
+function addFixedPartials(slots, emps, w, rules) {
+  const minM = Math.max(0.5, Number(rules.minShift) || 3) * 60;
+  for (const e of emps) for (const f of (e.fixed || [])) {
+    const b = blocksFor(f.d).find(x => x.id === f.b); if (!b || !slots.some(s => s.d === f.d && s.block.id === f.b)) continue;
+    if (slots.some(s => s.d === f.d && s.block.id === f.b && !s.ev && !s.fx && !isUnavail(w, e.id, s.d, s.start, s.end))) continue; // a normal slot works
+    const [x, y] = blockRange(b); let best = null, cur = null;
+    for (let m = x; m <= y; m += 30) { const ok = m < y && !isUnavail(w, e.id, f.d, m, m + 30); if (ok) { if (cur) cur[1] = m + 30; else cur = [m, m + 30]; } else if (cur) { if (!best || cur[1] - cur[0] > best[1] - best[0]) best = cur; cur = null; } }
+    if (!best || best[1] - best[0] < minM) continue;
+    const L = Math.min(best[1] - best[0], Math.max(minM, Math.round((Number(rules.shiftLength) || 8) * 2) * 30), Math.floor(rules.maxHoursPerDay * 2) * 30);
+    slots.push({ key: `${f.d}_${f.b}_fx_${e.id}`, d: f.d, block: b, start: best[0], end: best[0] + L, hours: slotH(best[0], best[0] + L), need: 0, hard: false, fx: e.id, rn: null });
+  }
+}
+function generateSchedule(empsIn, act, tries = 60, polishMs = 1500) {
+  const slots = slotsAll().filter(s => !act || act.includes(s.d)); const emps = empsIn || activeEmps(); const w = week(); const rules = cfg().rules;
+  addFixedPartials(slots, emps, w, rules);
+  let best = null, bestCost = Infinity;
+  // fixed shifts never move during repair and improvement
+  const locked = new Set(); for (const e of emps) for (const f of (e.fixed || [])) for (const s of slots) if (s.d === f.d && s.block.id === f.b && !s.ev && (!s.fx || s.fx === e.id) && !isUnavail(w, e.id, s.d, s.start, s.end)) locked.add(s.key + '|' + e.id);
+  for (let i = 0; i < tries; i++) {
+    const asg = buildOne(slots, emps, w, rules, i === 0 ? 0 : 0.7);
+    repair(asg, slots, emps, w, rules, locked);
+    const c = improve(asg, slots, emps, w, rules, 150, locked);
+    if (c < bestCost) { bestCost = c; best = asg; }
+  }
+  bestCost = polish(best, slots, emps, w, rules, locked, polishMs);
+  const sch = {};
+  for (const s of slots) for (const id of (best[s.key] || [])) { (sch[id] ||= {}); (sch[id][s.d] ||= []).push({ s: minLabel(s.start), e: minLabel(s.end) }); }
+  for (const id of Object.keys(sch)) for (const d of Object.keys(sch[id])) sch[id][d] = mergeRanges(Number(d), sch[id][d]);
+  const actDays = act || [0, 1, 2, 3, 4, 5, 6];
+  ensureFixed(sch, emps, w, rules, actDays);
+  coverGaps(sch, emps, w, rules, actDays, 'event'); coverGaps(sch, emps, w, rules, actDays, 'role'); coverGaps(sch, emps, w, rules, actDays, 'soft');
+  topUp(sch, emps, w, rules);
+  if (rules.fillContract !== false) { addShifts(sch, emps, w, rules, actDays); topUp(sch, emps, w, rules); }
+  coverGaps(sch, emps, w, rules, actDays, 'role');
+  return { schedule: sch, cost: bestCost };
+}
+
+/* ---------- issues ---------- */
+function computeIssues() {
+  const out = []; const emps = activeEmps(); const rules = cfg().rules; const ctx = S.weekId; const multi = isMulti();
+  for (const id of periodWeeks()) {
+    useWeek(id);
+    for (let d = 0; d < 7; d++) {
+      if (!inPeriod(id, d)) continue;
+      for (const b of blocksFor(d)) {
+        if (!needFor(d + '_' + b.id)) continue; const c = blockCoverage(d, b, emps);
+        if (c.people.length) for (const rn of roleMissing(d, b, emps)) out.push({ lvl: 'bad', text: t('roleShort', dayLabel(d), blockLabel(b), rn) });
+        if (!c.short) continue;
+        if (c.hardShort) out.push({ lvl: 'bad', text: t('evShort', dayLabel(d), blockLabel(b), c.hardShort) });
+        if (c.softShort) {
+          if (c.minP > 0) out.push({ lvl: 'warn', text: t('heavy', dayLabel(d), blockLabel(b), c.minP, c.needMax, c.loadMax.toFixed(1)) });
+          else out.push({ lvl: 'warn', text: t('softShort', dayLabel(d), blockLabel(b), c.softShort) });
+        }
+      }
+    }
+    for (const e of emps) {
+      for (let d = 0; d < 7; d++) {
+        if (!inPeriod(id, d)) continue; const rs = empRanges(e.id, d);
+        if (rs.length && rs.some(r => rangeConflict(e.id, d, r))) { const mn = rs.some(r => { const [a, b] = rMin(d, r); return minorNight(e.id, a, b); }); out.push({ lvl: 'bad', text: mn ? t('minorNight', e.name, dayLabel(d)) : t('conflict', e.name, dayLabel(d)) }); }
+        const dh = dayHoursOf(e.id, d);
+        if (minRestH() && rs.length && d < 6 && empRanges(e.id, d + 1).length) {
+          const end = Math.max(...rs.map(r => rMin(d, r)[1])), start = Math.min(...empRanges(e.id, d + 1).map(r => rMin(d + 1, r)[0])) + 1440;
+          if (start - end < minRestH() * 60 - 1e-9) out.push({ lvl: 'bad', text: t('restShort', e.name, dayLabel(d + 1), fmtH((start - end) / 60)) });
+        }
+        if (dh > rules.maxHoursPerDay + 0.01) out.push({ lvl: 'warn', text: t('dayMax', e.name, dayLabel(d), fmtH(dh)) });
+        else if (isJP() && dh > 8.01) out.push({ lvl: 'warn', text: t('dailyOT', e.name, dayLabel(d), fmtH(dh)) });
+      }
+      const wh = weekHoursOf(e.id); if (wh > legalWeek() + 0.01) out.push({ lvl: 'bad', text: t('legalMax2', e.name, fmtH(wh), legalWeek(), multi ? rangeLabel(id) : '') });
+      if (daysWorkedOf(e.id) > Number(rules.maxDaysPerWeek)) out.push({ lvl: 'warn', text: t('relaxDays', e.name) });
+    }
+  }
+  useWeek(ctx);
+  for (const e of emps) {
+    const h = periodHoursOf(e.id); const diff = h - periodTarget(e);
+    // someone held back by an income cap is fine a little under it; only flag a gap of more than one shift
+    const capped = capHoursFor(e, periodDays()) < e.hours * periodDays() / 7;
+    // at the income cap (less than one minimum shift of pay left) counts as complete, however many hours that took
+    const atCap = capped && Number(e.annualCap) * periodDays() / 365 - periodPayOf(e) < Math.max(0.5, Number(rules.minShift) || 3) * Number(e.wage) * 1.25;
+    if (h === 0 && e.hours > 0) out.push({ lvl: 'bad', text: t('zeroHours', e.name) });
+    else if (diff < (capped ? -4 : -0.01) && !atCap) out.push({ lvl: 'bad', text: t('under', e.name, fmtH(-diff)) }); else if (diff > 0.01) out.push({ lvl: 'warn', text: t('over', e.name, fmtH(diff)) });
+    if (isJP() && Number(e.wage) > 0 && Number(e.annualCap) > 0) { const pay = periodPayOf(e), cap = Number(e.annualCap) * periodDays() / 365; if (pay > cap) out.push({ lvl: 'bad', text: t('capOver', e.name, fmtYen(pay), fmtYen(cap)) }); }
+  }
+  return out;
+}
+
+/* ---------- storage layer ---------- */
+let db = null, userCap = null;
+const LS_KEY = 'ct_local_v1';
+const STANDALONE = !(window.claude && typeof window.claude.use === 'function'); // published as a plain web page
+let local = { config: null, employees: {}, weeks: {} };
+try { const raw = localStorage.getItem(LS_KEY); if (raw) local = Object.assign(local, JSON.parse(raw)); } catch (e) {}
+function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(local)); } catch (e) {} }
+const writeQ = new Map();
+function queueWrite(path, data) {
+  if (S.mode === 'local') {
+    if (path === 'config/main') local.config = data;
+    else if (path.startsWith('employees/')) local.employees[path.slice(10)] = data;
+    else if (path.startsWith('weeks/')) local.weeks[path.slice(6)] = data;
+    saveLocal(); return;
+  }
+  if (!db) return;
+  const q = writeQ.get(path) || { busy: false, next: null };
+  q.next = JSON.parse(JSON.stringify(data)); writeQ.set(path, q);
+  if (!q.busy) flush(path);
+}
+async function flush(path) {
+  const q = writeQ.get(path); if (!q || q.next == null) { if (q) q.busy = false; return; }
+  q.busy = true; const data = q.next; q.next = null;
+  try { await db.doc(path).set(data); }
+  catch (err) {
+    if (err && err.code === 'invalid_argument') { S.readOnly = true; toast(t('writeFailed')); applyRO(); }
+    else if (err && err.code === 'unavailable') { await new Promise(r => setTimeout(r, 400 + Math.random() * 600)); try { await db.doc(path).set(data); } catch (e2) {} }
+  }
+  q.busy = false; if (q.next != null) flush(path);
+}
+function queueDelete(path) {
+  if (S.mode === 'local') { if (path.startsWith('employees/')) delete local.employees[path.slice(10)]; saveLocal(); return; }
+  if (db) db.doc(path).delete().catch(err => { if (err && err.code === 'invalid_argument') { S.readOnly = true; toast(t('writeFailed')); applyRO(); } });
+}
+function saveConfig() { queueWrite('config/main', S.config); render(); }
+function saveWeek() { ensureWeek(); S.week.updatedAt = new Date().toISOString(); queueWrite('weeks/' + S.weekId, S.week); render(); }
+function saveEmployee(e) { const { id, ...rest } = e; queueWrite('employees/' + id, rest); render(); }
+
+let unsubs = [], slowTimer = null;
+function subscribePeriod() {
+  unsubs.forEach(u => u()); unsubs = [];
+  const ids = periodWeeks(); S.weeks = {}; S.loaded.week = false;
+  if (S.mode === 'local') { for (const id of ids) S.weeks[id] = migrateWeek(local.weeks[id] ? JSON.parse(JSON.stringify(local.weeks[id])) : {}); S.loaded.week = true; useWeek(ids[0]); render(); return; }
+  useWeek(ids[0]);
+  if (!db) return;
+  const pending = new Set(ids);
+  const done = id => { pending.delete(id); if (!pending.size) S.loaded.week = true; };
+  for (const id of ids) unsubs.push(db.doc('weeks/' + id).onSnapshot(snap => {
+    if (!periodWeeks().includes(id)) return;
+    S.weeks[id] = migrateWeek(snap.exists ? JSON.parse(JSON.stringify(snap.data())) : {});
+    if (S.weekId === id) S.week = S.weeks[id];
+    done(id); if (!snap.metadata.fromCache) clearSlow(); render();
+  }, err => { if (!S.weeks[id]) S.weeks[id] = {}; done(id); render(); }));
+}
+const subscribeWeek = subscribePeriod;
+function clearSlow() { S.slow = false; if (slowTimer) { clearTimeout(slowTimer); slowTimer = null; } }
+
+async function boot() {
+  const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+  render();
+  const [d, u] = await Promise.all([use('db'), use('user')]);
+  db = d; userCap = u;
+  if (!db) { if (STANDALONE && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); S.mode = 'local'; S.config = normalizeConfig(local.config); S.employees = Object.entries(local.employees).map(([id, v]) => ({ id, ...v })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); S.loaded.config = S.loaded.employees = true; subscribeWeek(); render(); return; }
+  S.mode = 'db';
+  if (userCap) { try { S.canWrite = await userCap.can('data.write'); } catch (e) { S.canWrite = null; } if (S.canWrite === false) S.readOnly = true; }
+  applyRO();
+  slowTimer = setTimeout(() => { S.slow = true; render(); }, 10000);
+  db.doc('config/main').onSnapshot(snap => {
+    S.config = normalizeConfig(snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null);
+    S.loaded.config = true; if (!snap.metadata.fromCache) clearSlow(); render();
+  }, err => { S.config = DEFAULT_CONFIG(); S.loaded.config = true; render(); });
+  db.collection('employees').onSnapshot(snap => {
+    S.employees = snap.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.name).localeCompare(String(b.name)));
+    S.loaded.employees = true; if (!snap.metadata.fromCache) clearSlow(); render();
+  }, err => { S.loaded.employees = true; render(); });
+  subscribeWeek();
+}
+function applyRO() { document.body.classList.toggle('ro', S.readOnly); render(); }
+
+/* ---------- actions ---------- */
+function ensureWeek() { if (!S.week) S.week = {}; S.weeks[S.weekId] = S.week; if (!S.week.schedule) S.week.schedule = {}; if (!S.week.unavailable) S.week.unavailable = {}; }
+function ensureNeeds() { ensureWeek(); if (!S.week.needs) S.week.needs = Object.assign({}, cfg().defaultNeeds || {}); }
+function setRanges(empId, d, ranges) {
+  ensureWeek(); const sch = S.week.schedule;
+  ranges = ranges.filter(r => /^\d\d:\d\d$/.test(r.s) && /^\d\d:\d\d$/.test(r.e) && r.s !== r.e).sort((x, y) => rMin(d, x)[0] - rMin(d, y)[0]);
+  if (!sch[empId]) sch[empId] = {};
+  if (ranges.length) sch[empId][d] = ranges; else { delete sch[empId][d]; if (!Object.keys(sch[empId]).length) delete sch[empId]; }
+  saveWeek();
+}
+function doGenerate() {
+  const emps = activeEmps(); if (!emps.length) { toast(t('noEmployees')); return; }
+  const ids = periodWeeks(); const ctx = S.weekId;
+  if (!ids.some(id => { useWeek(id); return slotsAll().some(s => s.need > 0 && inPeriod(id, s.d)); })) { useWeek(ctx); toast(t('emptyNeeds')); return; }
+  const pd = periodDays(); const done = {}, payDone = {}, wempsByWeek = {}, touched = new Set(); emps.forEach(e => { done[e.id] = 0; payDone[e.id] = 0; }); let daysLeft = pd;
+  const capped = e => isJP() && Number(e.wage) > 0 && Number(e.annualCap) > 0;
+  for (const id of ids) {
+    useWeek(id); ensureWeek(); const act = activeDays(id); if (!act.length) continue; const nAct = act.length;
+    const wemps = emps.map(e => {
+      // hours already worked this week on days outside the period still count toward the weekly legal limit
+      let outside = 0; for (let d = 0; d < 7; d++) if (!act.includes(d)) outside += dayHoursOf(e.id, d);
+      const capLeft = Math.max(0, capHoursFor(e, pd) - done[e.id]); const capPace = capLeft === Infinity ? Infinity : capLeft * nAct / Math.max(nAct, daysLeft);
+      const capW = Math.min(legalWeek() - outside, capPace);
+      // this week's share of the contract: what is still missing for the period, spread over the days left (so a short week's remainder is carried forward);
+      // the same for how far over contract this week may go (a little for normal needs, more for busy times)
+      const tp = e.hours * pd / 7, pace = nAct / Math.max(nAct, daysLeft);
+      const left = Math.max(0, tp - done[e.id]); const share = Math.ceil(left * pace * 2 - 1e-9) / 2; // never under contract: round the share up to the half hour
+      const softW = Math.min(capW, Math.max(0, Math.max(tp * 1.25, tp + 6 * pd / 7) - done[e.id]) * pace), hardW = Math.min(capW, Math.max(0, Math.max(tp * 1.25, tp + 10 * pd / 7) - done[e.id]) * pace);
+      // income cap: this week's share of the pay budget, checked exactly by the passes that add time
+      const payBudget = capped(e) ? Math.max(0, Number(e.annualCap) * pd / 365 - payDone[e.id]) * pace : Infinity;
+      return Object.assign({}, e, { hours: Math.max(0, Math.min(share, capW)), capW, softW, hardW, payBudget, payDays: act });
+    });
+    setRestPrev(id, emps);
+    const { schedule } = generateSchedule(wemps, act, ids.length > 1 ? 30 : 60, ids.length > 1 ? 800 : 1500);
+    REST_PREV = {};
+    const sch = S.week.schedule || (S.week.schedule = {});
+    for (const e of emps) { if (sch[e.id]) { for (const d of act) delete sch[e.id][d]; if (!Object.keys(sch[e.id]).length) delete sch[e.id]; } }
+    for (const [eid, days] of Object.entries(schedule)) { sch[eid] = Object.assign(sch[eid] || {}, days); }
+    // Japan income caps: the hour budget assumed a 5% premium share; a night-heavy week earns 25% more, so trim those shifts
+    // to this week's share of the pay budget, then let others cover the gaps left
+    if (wemps.some(capped)) {
+      let trimmed = false;
+      for (const e of wemps) {
+        if (!capped(e)) continue; const budget = Math.max(0, Number(e.annualCap) * pd / 365 - payDone[e.id]) * nAct / Math.max(nAct, daysLeft);
+        if (trimToBudget(sch, e, act, budget)) { trimmed = true; e.capW = schHours(sch, e.id) + Math.max(0, budget - weekPayOf(e, S.week, act)) / (Number(e.wage) * 1.25) + 0.5; e.hours = Math.min(e.hours, e.capW); }
+      }
+      if (trimmed) { coverGaps(sch, wemps, S.week, cfg().rules, act, 'event'); coverGaps(sch, wemps, S.week, cfg().rules, act, 'role'); coverGaps(sch, wemps, S.week, cfg().rules, act, 'soft'); topUp(sch, wemps, S.week, cfg().rules); if (cfg().rules.fillContract !== false) addShifts(sch, wemps, S.week, cfg().rules, act); coverGaps(sch, wemps, S.week, cfg().rules, act, 'role'); }
+    }
+    S.week.generatedAt = new Date().toISOString(); S.week.updatedAt = S.week.generatedAt; queueWrite('weeks/' + id, S.week);
+    for (const e of emps) { for (const d of act) done[e.id] += dayHoursOf(e.id, d); if (capped(e)) payDone[e.id] += weekPayOf(e, S.week, act); }
+    daysLeft -= nAct; wempsByWeek[id] = wemps;
+  }
+  // a week that fell short (holidays, absences) leaves someone under contract for the period: go back over the weeks and
+  // give them more, up to each week's allowance over its share, until the period target is met
+  for (const e of emps) {
+    let deficit = Math.min(e.hours * pd / 7, capHoursFor(e, pd)) - done[e.id]; if (deficit <= 0.01) continue;
+    for (const id of ids.slice().reverse()) {
+      if (deficit <= 0.01) break; const we = wempsByWeek[id]; if (!we) continue; const act = activeDays(id); useWeek(id);
+      const sch = S.week.schedule; const now = schHours(sch, e.id); let room = Math.min(legalWeek(), we.find(x => x.id === e.id).softW ?? Infinity) - now;
+      // an income-capped person only within what the pay budget still allows (counted at the night rate to stay safe)
+      if (capped(e)) room = Math.min(room, Math.max(0, Number(e.annualCap) * pd / 365 - periodPayOf(e)) / (Number(e.wage) * 1.25));
+      if (room <= 0.01) continue;
+      const plus = Math.min(room, deficit); const emps2 = we.map(x => Object.assign({}, x, { hours: x.id === e.id ? now + plus : schHours(sch, x.id), capW: x.id === e.id ? Math.min(x.capW ?? Infinity, now + room) : x.capW }));
+      setRestPrev(id, emps); topUp(sch, emps2, S.week, cfg().rules); addShifts(sch, emps2, S.week, cfg().rules, act); topUp(sch, emps2, S.week, cfg().rules); REST_PREV = {};
+      const got = schHours(sch, e.id) - now; if (got > 0) { deficit -= got; done[e.id] += got; touched.add(id); }
+    }
+  }
+  // income caps, final safety: the half-hour steps above can overshoot the pay budget slightly; trim back (latest week first)
+  const trimCaps = () => { for (const e of emps) { if (!capped(e)) continue; const share = Number(e.annualCap) * pd / 365;
+    for (const id of ids.slice().reverse()) { const over = periodPayOf(e) - share; if (over <= 1e-6) break; useWeek(id); const act = activeDays(id); if (!S.week.schedule) continue; if (trimToBudget(S.week.schedule, e, act, Math.max(0, weekPayOf(e, S.week, act) - over))) touched.add(id); } } };
+  trimCaps();
+  // a last pass over every week: gaps left by trims or by shifts added later (a moment that lost its manager), and contract hours for
+  // income-capped people whose pay room grew when their night time was swapped for day time
+  for (const id of ids) {
+    useWeek(id); const we = wempsByWeek[id]; if (!we || !S.week.schedule) continue; const act = activeDays(id); const sch = S.week.schedule; const before = JSON.stringify(sch);
+    for (const x of we) if (capped(x)) { const room = Math.max(0, Number(x.annualCap) * pd / 365 - periodPayOf(x)); x.payBudget = weekPayOf(x, S.week, act) + room; x.capW = Math.min(x.capW ?? Infinity, schHours(sch, x.id) + room / (Number(x.wage) * 1.25) + 0.5); }
+    const we2 = we.map(x => Object.assign({}, x, { hours: Math.min(x.hours, x.capW ?? Infinity) }));
+    setRestPrev(id, emps); coverGaps(sch, we2, S.week, cfg().rules, act, 'event'); coverGaps(sch, we2, S.week, cfg().rules, act, 'role'); coverGaps(sch, we2, S.week, cfg().rules, act, 'soft');
+    topUp(sch, we2, S.week, cfg().rules); if (cfg().rules.fillContract !== false) addShifts(sch, we2, S.week, cfg().rules, act); coverGaps(sch, we2, S.week, cfg().rules, act, 'role'); REST_PREV = {};
+    if (JSON.stringify(sch) !== before) touched.add(id);
+  }
+  trimCaps();
+  for (const id of touched) { useWeek(id); S.week.updatedAt = new Date().toISOString(); queueWrite('weeks/' + id, S.week); }
+  S.lastRun = wempsByWeek; // what each week was built with (inspection only)
+  useWeek(ctx); render(); toast(t('generated', computeIssues().filter(i => i.lvl === 'bad').length));
+}
+// rest rule across the week boundary: when did each person finish on the Sunday before week id?
+function setRestPrev(id, emps) {
+  REST_PREV = {}; const pw = S.weeks[iso(addDays(parseIso(id), -7))]; if (!pw || !pw.schedule) return;
+  for (const e of emps) { const rs = ((pw.schedule[e.id] || {})[6] || []); if (rs.length) REST_PREV[e.id] = Math.max(...rs.map(r => rMin(6, r)[1])); }
+}
+// shorten one person's shifts (the ones with the most night minutes first, half an hour at a time, whole shift when it would drop under the minimum)
+// until the week's estimated pay is within the budget; returns true when something was trimmed
+function trimToBudget(sch, e, days, budget) {
+  const minM = Math.max(0.5, Number(cfg().rules.minShift) || 3) * 60; let trimmed = false, guard = 0;
+  while (weekPayOf(e, { schedule: sch }, days) > budget + 1e-6 && guard++ < 200) {
+    let best = null;
+    const isFixed = (d, a, b) => (e.fixed || []).some(f => f.d === d && blocksFor(d).some(bl => bl.id === f.b && blockRange(bl)[0] < b && a < blockRange(bl)[1]));
+    // shifts that can still lose half an hour come first; a whole shift goes only when none can be shortened
+    for (const d of days) ((sch[e.id] || {})[d] || []).forEach((r, i) => { const [a, b] = rMin(d, r); const night = Math.max(0, Math.min(b, 1740) - Math.max(a, 1320)) + Math.max(0, Math.min(b, 300) - a); const sc = night * 10 + (b - a) - (isFixed(d, a, b) ? 100000 : 0) + (b - a - 30 >= minM ? 1e6 : 0); if (!best || sc > best.sc) best = { sc, d, i, a, b }; });
+    if (!best) break;
+    const list = sch[e.id][best.d]; const r = list[best.i];
+    if (best.b - best.a - 30 < minM) { list.splice(best.i, 1); if (!list.length) delete sch[e.id][best.d]; }
+    else if (best.b > 1320 || best.a >= 1320) r.e = minLabel(best.b - 30); else r.s = minLabel(best.a + 30);
+    trimmed = true;
+    if (S.dbgCover) console.log('[trim]', e.name, 'day', best.d, best.a, best.b, 'budget', Math.round(budget), 'pay now', Math.round(weekPayOf(e, { schedule: sch }, days)));
+  }
+  return trimmed;
+}
+// the longest addition (minutes, on the half hour) a day can still take: Japan's breaks grow with the day, so this is searched, not subtracted
+function maxAddable(sch, id, d, maxH) {
+  const raw0 = schRaw(sch, id, d); let L = 0;
+  while (L < 24 * 60) { const raw = raw0 + (L + 30) / 60; if (raw - breakFor(raw) > maxH + 1e-9) break; L += 30; }
+  return L;
+}
+function addToBlock(d, b, empId) { const rs = empRanges(empId, d).slice(); rs.push({ s: b.start, e: b.end }); setRanges(empId, d, rs); }
+function removeFromBlock(d, b, empId) { const [a, e] = blockRange(b); setRanges(empId, d, empRanges(empId, d).filter(r => { const [ra, re] = rMin(d, r); return !(ra < e && a < re); })); }
+function addRange(empId, d) {
+  const rs = empRanges(empId, d).slice();
+  const freeBlock = blocksFor(d).find(b => { const [a, e] = blockRange(b); return !rs.some(r => { const [ra, re] = rMin(d, r); return ra < e && a < re; }); });
+  rs.push(freeBlock ? { s: freeBlock.start, e: freeBlock.end } : { s: '09:00', e: '13:00' });
+  setRanges(empId, d, rs);
+}
+function unavailList(empId, d) { ensureWeek(); const u = S.week.unavailable; if (!u[empId] || Array.isArray(u[empId])) u[empId] = {}; return u[empId][String(d)] || []; }
+function setUnavail(empId, d, list) { ensureWeek(); const u = S.week.unavailable; if (!u[empId] || Array.isArray(u[empId])) u[empId] = {}; if (list.length) u[empId][String(d)] = list; else { delete u[empId][String(d)]; if (!Object.keys(u[empId]).length) delete u[empId]; } saveWeek(); }
+function toggleUnavailPreset(empId, d, key) { const p = PRESETS[key]; const list = unavailList(empId, d).slice(); const i = list.findIndex(r => r.s === p.s && r.e === p.e); if (i >= 0) list.splice(i, 1); else list.push({ s: p.s, e: p.e }); setUnavail(empId, d, list); }
+function setNeed(key, n) { ensureNeeds(); S.week.needs[key] = Math.max(0, Math.min(50, Number(n) || 0)); saveWeekDebounced(); }
+let debT = null; function saveWeekDebounced() { const wid = S.weekId; render(); clearTimeout(debT); debT = setTimeout(() => { const ctx = S.weekId; useWeek(wid); saveWeek(); useWeek(ctx); }, 350); }
+function copyScheduleText() {
+  const lines = [t('waText', periodLabel())]; const emps = activeEmps(); const ctx = S.weekId;
+  for (const wid of periodWeeks()) for (let d = 0; d < 7; d++) {
+    useWeek(wid); if (!inPeriod(wid, d)) continue;
+    const parts = emps.filter(e => empRanges(e.id, d).length).map(e => `  ${e.name}: ${empRanges(e.id, d).map(r => `${r.s}–${r.e}`).join(', ')}`);
+    if (!parts.length) continue;
+    lines.push(`\n${fmt(dayDate(d), { weekday: 'long', day: 'numeric', month: 'short' })}`); lines.push(...parts);
+  }
+  useWeek(ctx);
+  const text = lines.join('\n'); const done = () => toast(t('copied'));
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done)); else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(ta); }
+let toastT = null; function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2400); }
+const newId = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ---------- render ---------- */
+function render() {
+  const active = document.activeElement; const focusId = active && active.id; let sel = null, draft = null;
+  const focusWk = active && active.closest && active.closest('[data-wk]') ? active.closest('[data-wk]').dataset.wk : null;
+  if (active && focusId && (active.tagName === 'INPUT') && active.type !== 'checkbox') { draft = active.value; try { sel = [active.selectionStart, active.selectionEnd]; } catch (e) {} }
+  document.documentElement.lang = S.lang;
+  document.getElementById('langSel').value = S.lang;
+  const badge = document.getElementById('modeBadge');
+  if (S.mode === 'local' && !STANDALONE) { badge.hidden = false; badge.textContent = 'local'; badge.className = 'pill'; } else if (S.readOnly) { badge.hidden = false; badge.textContent = { ja: '閲覧専用', en: 'read only', es: 'solo lectura' }[S.lang]; badge.className = 'pill'; } else badge.hidden = true;
+  document.getElementById('tabs').innerHTML = Object.keys(T.es.tabs).map(k => `<button class="tab" role="tab" id="tab-${k}" data-tab="${k}" aria-selected="${S.tab === k}">${esc(t('tabs')[k])}</button>`).join('');
+  const b = document.getElementById('banner'); let bh = '';
+  if (S.mode === 'local' && !STANDALONE) bh = `<div class="banner warn">${esc(t('localMode'))}</div>`;
+  else if (S.readOnly) bh = `<div class="banner info">${esc(t('readOnly'))}</div>`;
+  if (S.mode === 'db' && S.slow && !(S.loaded.config && S.loaded.employees && S.loaded.week)) bh += `<div class="banner bad">${esc(t('slow'))}</div>`;
+  b.innerHTML = bh;
+  const showWeek = ['schedule', 'availability', 'needs', 'events'].includes(S.tab);
+  const ob = needsOnboarding(); document.body.classList.toggle('ob-on', ob);
+  document.getElementById('weeknav').innerHTML = showWeek && !ob ? renderWeekNav() : '';
+  const v = document.getElementById('view');
+  if (S.mode === 'loading' || !(S.loaded.config && S.loaded.employees && (S.loaded.week || !showWeek))) { v.innerHTML = `<div class="panel"><div class="empty"><b>${esc(t('loading'))}</b></div></div>`; }
+  else if (ob) v.innerHTML = renderOnboarding();
+  else v.innerHTML = { schedule: renderSchedule, availability: () => renderSections(renderAvailability, true), needs: () => renderSections(renderNeeds), events: () => renderSections(renderEvents, true), team: renderTeam, settings: renderSettings }[S.tab]();
+  if (focusId) { const el = (focusWk && document.querySelector(`section[data-wk="${focusWk}"] [id="${focusId}"]`)) || document.getElementById(focusId); if (el && el !== document.activeElement) { el.focus({ preventScroll: true }); if (draft != null && el.tagName === 'INPUT' && el.value !== draft) el.value = draft; if (sel && 'setSelectionRange' in el) { try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } } }
+}
+// one <section> per week of the period; days outside the period are greyed out in every day×… grid
+function sectionOpen(id) {
+  const out = [0, 1, 2, 3, 4, 5, 6].filter(d => !inPeriod(id, d));
+  const css = out.length ? `<style>${out.map(d => `section[data-wk="${id}"] table.grid tr > :nth-child(${d + 2})`).join(',')} { opacity: .28; pointer-events: none; }</style>` : '';
+  return `<section class="wk" data-wk="${id}">${css}${isMulti() ? `<h3 class="wkhead">${esc(rangeLabel(id))}</h3>` : ''}`;
+}
+function renderSections(fn, oneBanner = false) {
+  const ids = periodWeeks(); const ctx = S.weekId; let html = '';
+  ids.forEach((id, i) => { useWeek(id); let h = fn(); if (oneBanner && i > 0) h = h.replace(/<div class="banner info">[\s\S]*?<\/div>/, ''); html += sectionOpen(id) + h + '</section>'; });
+  useWeek(ctx); return html;
+}
+function renderWeekNav() {
+  const [ps, pe] = periodRange(); const k = periodKind(); const today = iso(new Date()); const isCur = today >= iso(ps) && today <= iso(pe);
+  const has = periodWeeks().some(id => Object.keys((S.weeks[id] || {}).schedule || {}).length > 0);
+  const title = k === 'week' ? `${esc(t('week'))} ${weekNumber(ps)} <span class="muted" style="font-weight:500;font-size:14px">· ${esc(periodLabel())}</span>`
+    : k === 'month' ? esc(fmt(ps, { month: 'long', year: 'numeric' })) : esc(periodLabel());
+  return `<div class="weeknav">
+    <div class="weeknav-left">
+      <button class="btn icon" data-act="prev" aria-label="${esc(t('prevWeek'))}">‹</button>
+      <button class="btn icon" data-act="next" aria-label="${esc(t('nextWeek'))}">›</button>
+      <div class="weektitle">${title}</div>
+      ${isCur ? '' : `<button class="btn small" data-act="today">${esc(t('today'))}</button>`}
+    </div>
+    <div class="weeknav-right">
+      ${S.tab === 'schedule' ? `<button class="btn" data-act="copy">${esc(t('copyText'))}</button><button class="btn primary edit-only" data-act="generate">${esc(has ? t('regenerate') : t('generate'))}</button>` : ''}
+    </div></div>`;
+}
+function renderWeekNavOld() {
+  const a = parseIso(S.weekId); const isCur = S.weekId === iso(mondayOf(new Date()));
+  const has = Object.keys(week().schedule || {}).length > 0;
+  return `<div class="weeknav">
+    <div class="weeknav-left">
+      <button class="btn icon" data-act="prev" aria-label="${esc(t('prevWeek'))}">‹</button>
+      <button class="btn icon" data-act="next" aria-label="${esc(t('nextWeek'))}">›</button>
+      <div class="weektitle">${esc(t('week'))} ${weekNumber(a)} <span class="muted" style="font-weight:500;font-size:14px">· ${esc(weekLabel())}</span></div>
+      ${isCur ? '' : `<button class="btn small" data-act="today">${esc(t('today'))}</button>`}
+    </div>
+    <div class="weeknav-right">
+      ${S.tab === 'schedule' ? `<button class="btn" data-act="copy">${esc(t('copyText'))}</button><button class="btn primary edit-only" data-act="generate">${esc(has ? t('regenerate') : t('generate'))}</button>` : ''}
+    </div></div>`;
+}
+function dayHead(extra = '') { const today = iso(new Date()); let h = ''; for (let d = 0; d < 7; d++) { const dt = dayDate(d); h += `<th class="${iso(dt) === today ? 'today' : ''}">${esc(dayName(d))}<span class="dnum num">${dt.getDate()}</span></th>`; } return h + extra; }
+
+function covGrid(emps) {
+  const w = week(); let html = '';
+  // 1. coverage grid: blocks × days
+  html += `<div class="panel"><div class="panel-head"><h2>${esc(t('coverageTitle'))}</h2></div><div class="scroller"><table class="grid"><thead><tr><th class="rowhead"></th>${dayHead()}</tr></thead><tbody>`;
+  for (const row of blockRows()) {
+    html += `<tr><th class="rowhead">${esc(row.label)}${row.uniform ? `<small>${fmtH(row.hours)} ${t('hoursUnit')}</small>` : ''}</th>`;
+    for (let d = 0; d < 7; d++) {
+      const b = row.bs[d]; if (!b) { html += `<td class="closed"></td>`; continue; }
+      const need = blockNeedMax(d, b); const cov = blockCoverage(d, b, emps); const { min, people } = cov;
+      if (need === 0 && !people.length) { html += `<td class="closed"></td>`; continue; }
+      const cls = cov.short > 0 ? 'short' : people.length > need ? 'over' : 'ok';
+      const evs = blockEvents(d, b);
+      const [ba, be] = blockRange(b);
+      const options = emps.filter(e => !people.includes(e)).map(e => { const un = unavailBlock(w, e.id, d, b.id); const busy = empRanges(e.id, d).length > 0; return `<option value="${esc(e.id)}" ${un ? 'disabled' : ''}>${esc(e.name)}${un ? ' · ' + esc(t('unavailable')) : busy ? ' · ' + esc(t('working')) : ''}</option>`; }).join('');
+      const chips = people.map(e => {
+        const rs = empRanges(e.id, d).filter(r => { const [ra, re] = rMin(d, r); return ra < be && ba < re; });
+        const exact = rs.length === 1 && toMin(rs[0].s) === ba % 1440 && rMin(d, rs[0])[1] - rMin(d, rs[0])[0] === be - ba;
+        const conflict = rs.some(r => rangeConflict(e.id, d, r));
+        const ld = Math.max(1, ...rs.map(r => rangeLoad(e.id, d, r, emps)));
+        return `<span class="chip ${conflict ? 'conflict' : ''}" title="${esc(rs.map(r => r.s + '–' + r.e).join(', '))}"><span>${esc(e.name)}${roleTags(e)}${exact ? '' : ` <small>${esc(rs.map(r => blockShort({ start: r.s, end: r.e })).join(','))}</small>`}</span>${ld > 1.01 ? `<span class="load" title="${esc(t('loadLbl'))}">×${ld.toFixed(1)}</span>` : ''}<button data-act="rmblk" data-day="${d}" data-block="${esc(b.id)}" data-emp="${esc(e.id)}" aria-label="${esc(t('delete'))}">×</button></span>`;
+      }).join('');
+      html += `<td><div class="cell"><div class="cellhead"><span class="count ${cls} num" title="${esc(t('coverage'))}">${cov.short > 0 ? `${cov.minP}/${cov.needMax}` : `${min}/${needFor(d + '_' + b.id)}`}</span>${row.uniform ? '' : `<small class="muted num">${esc(blockShort(b))}</small>`}${people.length ? roleMissing(d, b, emps).map(rn => `<span class="evbadge rmiss">⚠ ${esc(rn)}</span>`).join('') : ''}${evs.map(ev => `<span class="evbadge" title="${esc(ev.s + '–' + ev.e)}">⚡ ${esc(ev.title || (ev.mode === 'add' ? '+' : '≥') + ev.n)}</span>`).join('')}</div><div class="chips">${chips}</div>
+        <select class="addsel edit-only" id="add-${d}-${esc(b.id)}" data-act="addblk" data-day="${d}" data-block="${esc(b.id)}" aria-label="${esc(t('addPerson'))}"><option value="">${esc(t('addPerson'))}</option>${options}</select></div></td>`;
+    }
+    html += '</tr>';
+  }
+  html += `</tbody></table></div></div>`;
+  return html;
+}
+function renderSchedule() {
+  const emps = activeEmps();
+  if (!S.employees.length) return `<div class="panel"><div class="empty"><b>${esc(t('noEmployees'))}</b><span>${esc(t('noEmployeesHint'))}</span><button class="btn primary edit-only" data-act="gototeam">${esc(t('tabs').team)}</button></div></div>`;
+  const ids = periodWeeks(); const ctx = S.weekId; let html = '';
+  const hasNeeds = ids.some(id => { useWeek(id); return slotsAll().some(s => s.need > 0 && inPeriod(id, s.d)); });
+  if (!hasNeeds) html += `<div class="banner warn">${esc(t('noNeeds'))} <button class="btn small edit-only" data-act="gotoneeds">${esc(t('tabs').needs)}</button></div>`;
+  for (const id of ids) { useWeek(id); html += sectionOpen(id) + covGrid(emps) + renderWeekTable(emps) + '</section>'; }
+  useWeek(ctx);
+  html += renderTimelineSection(emps);
+  html += renderSummary(emps);
+  return html;
+}
+function renderTimelineSection(emps) {
+  const ids = periodWeeks(); const ctx = S.weekId; let tw = ids.includes(S.tlWeek) ? S.tlWeek : null; let td = S.tlDay;
+  if (!tw) { tw = ids[0]; td = activeDays(ids[0])[0]; const today = iso(new Date()); for (const id of ids) for (const d of activeDays(id)) if (iso(addDays(parseIso(id), d)) === today) { tw = id; td = d; } }
+  if (td == null || !inPeriod(tw, td)) td = activeDays(tw)[0];
+  useWeek(tw); const saved = S.tlDay; S.tlDay = td; const h = `<section data-wk="${tw}">${renderTimeline(emps)}</section>`; S.tlDay = saved; useWeek(ctx);
+  return h;
+}
+function renderSummary(emps) {
+  const multi = isMulti(); const pd = periodDays(); const issues = computeIssues(); let hasSch = false;
+  for (const id of periodWeeks()) if (Object.keys((S.weeks[id] || {}).schedule || {}).length) hasSch = true;
+  const rows = emps.map(e => ({ e, h: periodHoursOf(e.id), tgt: periodTarget(e) }));
+  const totalH = rows.reduce((a, r) => a + r.h, 0);
+  let html = `<div class="two"><div class="panel"><div class="panel-head"><h2>${esc(t(multi ? 'summaryPeriod' : 'summary'))}</h2><span class="muted num">${esc(t('total'))}: ${fmtH(totalH)} ${t('hoursUnit')}</span></div><div class="panel-body summary">`;
+  for (const { e, h, tgt } of rows) {
+    const diff = h - tgt; const lvl = hoursLevel(e, h, tgt, legalWeek() * pd / 7); const pct = tgt ? Math.min(100, h / tgt * 100) : 0;
+    let days = esc(t('nDays', periodDaysWorked(e.id)));
+    if (!multi) { const dn = []; for (let d = 0; d < 7; d++) if (empRanges(e.id, d).length) dn.push(dayName(d)); days = dn.length ? `${days} · ${dn.map(esc).join(' ')}` : esc(t('noShifts')); const wl = weekLoadOf(e.id, emps); if (wl > h + 0.01) days += ` · ${esc(t('loadLbl'))} <b class="num">${fmtH(wl)}</b> ${t('hoursUnit')}`; }
+    let jp = '';
+    if (isJP() && Number(e.wage) > 0) { const pay = periodPayOf(e); const cap = Number(e.annualCap) > 0 ? Number(e.annualCap) * pd / 365 : 0; jp = `<div class="emp-top"><span class="emp-shifts">${esc(t('pay'))} <b class="num">${fmtYen(pay)}</b></span>${cap ? `<span class="delta ${pay > cap ? 'bad' : 'ok'} num">${esc(t('capLbl', fmtYen(cap)))}</span>` : ''}</div>`; }
+    html += `<div class="emp lvl-${lvl}"><div class="emp-top"><span class="emp-name">${esc(e.name)}</span><span class="emp-hours num"><b>${fmtH(h)}</b> / ${fmtH(Math.round(tgt * 10) / 10)} ${t('hoursUnit')}</span></div>
+      <div class="bar"><i class="${lvl}" style="width:${pct}%"></i></div>
+      <div class="emp-top"><span class="emp-shifts">${days}</span><span class="delta ${lvl} num">${Math.abs(diff) < 0.01 ? '✓' : (diff > 0 ? '+' : '−') + fmtH(Math.round(Math.abs(diff) * 100) / 100) + ' ' + t('hoursUnit')}</span></div>${jp}</div>`;
+  }
+  html += `</div><div class="panel-body legend" style="padding-top:0"><span><i class="ok"></i>${esc(t('lgOk'))}</span><span><i class="under"></i>${esc(t('lgUnder'))}</span><span><i class="warn"></i>${esc(t('lgWarn'))}</span><span><i class="bad"></i>${esc(t('lgBad'))}</span><span class="muted">${esc(t('loadHint'))}</span></div></div>`;
+  html += `<div class="panel"><div class="panel-head"><h2>${esc(t('issues'))}</h2><span class="pill ${issues.length ? '' : 'on'}">${issues.length}</span></div><div class="panel-body">`;
+  if (!hasSch) html += `<div class="empty" style="padding:12px"><b>${esc(t('noSchedule'))}</b><span>${esc(t('noScheduleHint'))}</span></div>`;
+  else if (!issues.length) html += `<ul class="issues"><li class="ok">${esc(t('allGood'))}</li></ul>`;
+  else html += `<ul class="issues">${issues.map(i => `<li class="${i.lvl}">${esc(i.text)}</li>`).join('')}</ul>`;
+  html += `</div></div></div>`;
+  return html;
+}
+function renderWeekTable(emps) {
+  let html = `<div class="panel"><div class="panel-head"><h2>${esc(t('weekTable'))}</h2><span class="legend"><span><i class="free"></i>${esc(t('lgFree'))}</span><span class="muted">${esc(t('timeHint'))}</span></span></div><div class="scroller"><table class="grid wk"><thead><tr><th class="rowhead">${esc(t('person'))}</th>${dayHead(`<th>${esc(t('total'))}</th>`)}</tr></thead><tbody>`;
+  const dayTot = Array(7).fill(0);
+  for (const e of emps) {
+    const act = activeDays(); let h = 0; for (const d of act) h += dayHoursOf(e.id, d); const tgt = Math.min(e.hours * act.length / 7, capHoursFor(e, act.length)); const diff = h - tgt; const lvl = hoursLevel(e, h, tgt);
+    html += `<tr><th class="rowhead">${esc(e.name)}<small class="num">${fmtH(e.hours)} ${t('hoursUnit')} · <span class="delta ${lvl}">${Math.abs(diff) < 0.01 ? '✓' : (diff > 0 ? '+' : '−') + fmtH(Math.abs(diff))}</span></small></th>`;
+    for (let d = 0; d < 7; d++) {
+      const rs = empRanges(e.id, d); const dh = dayHoursOf(e.id, d); dayTot[d] += dh;
+      const conflict = rs.length && rs.some(r => rangeConflict(e.id, d, r));
+      const offAll = unavailDay(week(), e.id, d);
+      html += `<td class="${rs.length ? '' : 'free'} ${conflict ? 'conflict' : ''}"><div class="ranges">`;
+      rs.forEach((r, i) => { html += `<div class="rng"><input class="tm" type="text" inputmode="numeric" id="rs-${esc(e.id)}-${d}-${i}" value="${esc(r.s)}" data-act="rs" data-emp="${esc(e.id)}" data-day="${d}" data-i="${i}" aria-label="${esc(t('start'))}"><span class="sep">–</span><input class="tm" type="text" inputmode="numeric" id="re-${esc(e.id)}-${d}-${i}" value="${esc(r.e)}" data-act="re" data-emp="${esc(e.id)}" data-day="${d}" data-i="${i}" aria-label="${esc(t('end'))}"><button data-act="rdel" data-emp="${esc(e.id)}" data-day="${d}" data-i="${i}" aria-label="${esc(t('delete'))}">×</button></div>`; });
+      html += `<div class="rngfoot">${rs.length ? `<span class="num">${fmtH(dh)} ${t('hoursUnit')}${breakFor(dayRawOf(e.id, d)) ? ` <small class="muted">${esc(t('breakLbl', breakFor(dayRawOf(e.id, d)) * 60))}</small>` : ''}</span>` : `<span class="free-lbl">${esc(offAll ? t('unavailable') : t('free'))}</span>`}<button data-act="radd" data-emp="${esc(e.id)}" data-day="${d}">${esc(t('addRange'))}</button></div></div></td>`;
+    }
+    html += `<td class="total num lvl-${lvl}">${fmtH(h)}</td></tr>`;
+  }
+  html += `</tbody><tfoot><tr><th class="rowhead">${esc(t('coverageRow'))}</th>${dayTot.map(x => `<td class="num">${fmtH(x)} ${t('hoursUnit')}</td>`).join('')}<td class="num" style="text-align:right;font-weight:700">${fmtH(dayTot.reduce((a, b) => a + b, 0))}</td></tr></tfoot></table></div></div>`;
+  return html;
+}
+function renderTimeline(emps) {
+  const today = iso(new Date()); let dflt = 0; for (let d = 0; d < 7; d++) if (iso(dayDate(d)) === today) dflt = d;
+  const day = S.tlDay == null ? dflt : S.tlDay;
+  let html = `<div class="panel"><div class="panel-head"><h2>${esc(t('timeline'))}</h2><div class="daysel">`;
+  { const tw = S.weekId; for (const wid of periodWeeks()) for (let d2 = 0; d2 < 7; d2++) { if (!inPeriod(wid, d2)) continue; const dt = addDays(parseIso(wid), d2); html += `<button data-act="tlday" data-tw="${wid}" data-day="${d2}" aria-pressed="${wid === tw && d2 === day}">${esc(fmt(dt, { weekday: 'short' }))} <span class="num">${dt.getDate()}</span></button>`; } }
+  html += `</div></div>`;
+  const people = emps.filter(e => empRanges(e.id, day).length).map(e => ({ emp: e, ranges: empRanges(e.id, day).map(r => { const [a, b] = rMin(day, r); return [a, b, rangeConflict(e.id, day, r)]; }) }));
+  const openBlocks = blocksFor(day).filter(b => needFor(day + '_' + b.id) > 0);
+  if (!people.length) return html + `<div class="empty" style="padding:18px"><span>${esc(t('nobody'))}</span></div></div>`;
+  let lo = Infinity, hi = -Infinity;
+  for (const b of openBlocks) { const [a, e] = blockRange(b); lo = Math.min(lo, a); hi = Math.max(hi, e); }
+  for (const p of people) for (const r of p.ranges) { lo = Math.min(lo, r[0]); hi = Math.max(hi, r[1]); }
+  lo = Math.floor(lo / 60) * 60; hi = Math.ceil(hi / 60) * 60; const span = Math.max(60, hi - lo);
+  const pct = m => ((m - lo) / span * 100).toFixed(2) + '%'; const wid = n => (n / span * 100).toFixed(2) + '%';
+  let ticks = ''; for (let m = lo; m <= hi; m += 60) ticks += `<div class="tick" style="left:${pct(m)}"><span>${minLabel(m)}</span></div>`;
+  const bare = ticks.replace(/<span>[^<]*<\/span>/g, '');
+  const blkShade = openBlocks.map(b => { const [a, e] = blockRange(b); return `<div class="blk" style="left:${pct(a)};width:${wid(e - a)}"></div>`; }).join('');
+  html += `<div class="scroller"><div class="tl">`;
+  html += `<div class="lbl hours"></div><div class="track hours"><div class="ticks">${ticks}</div></div>`;
+  let cov = '';
+  for (let m = lo; m < hi; m += 30) { const n = presentAt(day, m, emps); const need = needAt(day, m); cov += `<div class="cov c${Math.min(3, n)} ${n < need ? 'short' : ''}" style="left:${pct(m)};width:${wid(30)}" title="${n} / ${need}">${n}</div>`; }
+  html += `<div class="lbl">${esc(t('coverage'))}</div><div class="track"><div class="ticks">${bare}</div>${cov}</div>`;
+  people.sort((a, b) => a.ranges[0][0] - b.ranges[0][0]);
+  for (const p of people) {
+    const total = p.ranges.reduce((a, r) => a + (r[1] - r[0]), 0) / 60;
+    html += `<div class="lbl">${esc(p.emp.name)} <small class="num">${fmtH(total)} ${t('hoursUnit')}</small></div><div class="track">${blkShade}<div class="ticks">${bare}</div>`;
+    for (const r of p.ranges) { const ld = rangeLoadMin(day, r[0], r[1], emps); html += `<div class="bar2 ${r[2] ? 'conflict' : ''}" style="left:${pct(r[0])};width:${wid(r[1] - r[0])}" title="${minLabel(r[0])}–${minLabel(r[1])}">${minLabel(r[0])}–${minLabel(r[1])}${ld > 1.01 ? `<span class="load">×${ld.toFixed(1)}</span>` : ''}</div>`; }
+    html += `</div>`;
+  }
+  html += `</div></div></div>`;
+  return html;
+}
+function renderAvailability() {
+  if (!S.employees.length) return `<div class="panel"><div class="empty"><b>${esc(t('noEmployees'))}</b><span>${esc(t('noEmployeesHint'))}</span></div></div>`;
+  let html = `<div class="banner info">${esc(t('availHelp'))} <span class="muted">${esc(t('presetHint'))}</span></div><div class="panel"><div class="scroller"><table class="grid"><thead><tr><th class="rowhead">${esc(t('name'))}</th>${dayHead()}</tr></thead><tbody>`;
+  for (const e of activeEmps()) {
+    html += `<tr><th class="rowhead">${esc(e.name)}<small class="num">${fmtH(e.hours)} ${t('hoursUnit')}/${esc(t('week')).toLowerCase()}</small></th>`;
+    for (let d = 0; d < 7; d++) {
+      const u = (week().unavailable || {})[e.id]; const rs = (u && !Array.isArray(u) && u[String(d)]) || []; const dayOff = unavailDay(week(), e.id, d);
+      const pre = (key, label) => { const on = hasPreset(week(), e.id, d, key); return `<button class="chipbtn pre ${on ? 'on' : ''}" data-act="unp" data-emp="${esc(e.id)}" data-day="${d}" data-key="${key}" aria-pressed="${on}" ${dayOff && key !== 'all' ? 'disabled' : ''}>${on ? '✕ ' : ''}${esc(label)}</button>`; };
+      html += `<td><div class="avail-cell">${pre('all', t('allDay'))}${pre('am', t('morning'))}${pre('pm', t('afternoon'))}${pre('night', t('night'))}`;
+      rs.forEach((r, i) => { if (Object.values(PRESETS).some(p => p.s === r.s && p.e === r.e)) return; html += `<div class="unr"><input class="tm" type="text" inputmode="numeric" id="us-${esc(e.id)}-${d}-${i}" value="${esc(r.s)}" data-act="us" data-emp="${esc(e.id)}" data-day="${d}" data-i="${i}" aria-label="${esc(t('start'))}"><span class="sep">–</span><input class="tm" type="text" inputmode="numeric" id="ue-${esc(e.id)}-${d}-${i}" value="${esc(r.e)}" data-act="ue" data-emp="${esc(e.id)}" data-day="${d}" data-i="${i}" aria-label="${esc(t('end'))}"><button data-act="udel" data-emp="${esc(e.id)}" data-day="${d}" data-i="${i}" aria-label="${esc(t('delete'))}">×</button></div>`; });
+      html += `<button class="chipbtn pre edit-only" data-act="uadd" data-emp="${esc(e.id)}" data-day="${d}" ${dayOff ? 'disabled' : ''}>${esc(t('addTime'))}</button></div></td>`;
+    }
+    html += '</tr>';
+  }
+  html += `</tbody></table></div></div>`;
+  return html;
+}
+function renderNeeds() {
+  const usingTemplate = !week().needs;
+  let html = `<div class="banner info">${esc(t('needsHelp'))}<span class="edit-only" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" data-act="copyprev">${esc(t('copyPrev'))}</button><button class="btn small" data-act="usetpl" ${usingTemplate ? 'disabled' : ''}>${esc(t('useTemplate'))}</button><button class="btn small" data-act="savetpl">${esc(t('saveTemplate'))}</button></span></div>`;
+  html += `<div class="panel"><div class="scroller"><table class="grid"><thead><tr><th class="rowhead"></th>${dayHead()}</tr></thead><tbody>`;
+  for (const row of blockRows()) {
+    html += `<tr><th class="rowhead">${esc(row.label)}${row.uniform ? `<small>${fmtH(row.hours)} ${t('hoursUnit')}</small>` : ''}</th>`;
+    for (let d = 0; d < 7; d++) { const b = row.bs[d]; if (!b) { html += `<td class="closed"></td>`; continue; } const key = d + '_' + b.id; const n = needFor(key); html += `<td>${row.uniform ? '' : `<div class="muted num" style="font-size:11px;margin-bottom:4px">${esc(blockShort(b))}</div>`}<input class="need num ${n === 0 ? 'zero' : ''}" id="need-${esc(key)}" type="number" min="0" max="50" inputmode="numeric" value="${n}" data-act="need" data-key="${esc(key)}" aria-label="${esc(dayName(d, false))} ${esc(blockLabel(b))}"></td>`; }
+    html += '</tr>';
+  }
+  html += `</tbody><tfoot><tr><th class="rowhead">${esc(t('total'))}</th>`;
+  for (let d = 0; d < 7; d++) { const tot = blocksFor(d).reduce((a, b) => a + needFor(d + '_' + b.id), 0); html += `<td class="num">${tot} ${esc(tot === 1 ? t('person1') : t('people'))}</td>`; }
+  html += `</tr></tfoot></table></div></div>`;
+  const evs = events(); if (evs.length) html += `<div class="banner warn">${evs.map(ev => `⚡ ${esc(dayName(ev.d))} ${esc(ev.s)}–${esc(ev.e)} ${esc(ev.title || '')} → ${ev.mode === 'add' ? '+' : '≥'} ${ev.n}`).join(' · ')} <button class="btn small" data-act="gotoevents">${esc(t('tabs').events)}</button></div>`;
+  return html;
+}
+function jpCells(e) {
+  const ty = e.type || 'part'; const opt = (v, k) => `<option value="${v}" ${ty === v ? 'selected' : ''}>${esc(t(k))}</option>`;
+  return `<td><select id="et-${esc(e.id)}" data-act="etype" data-emp="${esc(e.id)}" aria-label="${esc(t('empType'))}">${opt('full', 'tFull')}${opt('part', 'tPart')}${opt('arbeit', 'tArbeit')}${opt('student', 'tStudent')}</select></td>
+    <td><input type="number" class="num" id="ew-${esc(e.id)}" value="${e.wage ?? ''}" min="0" step="10" data-act="ewage" data-emp="${esc(e.id)}" aria-label="${esc(t('wage'))}" style="width:96px"></td>
+    <td><input type="number" class="num" id="ec-${esc(e.id)}" value="${e.annualCap ?? ''}" min="0" step="10000" placeholder="—" data-act="ecap" data-emp="${esc(e.id)}" aria-label="${esc(t('annualCap'))}" style="width:120px"></td>
+    <td><input type="checkbox" id="em-${esc(e.id)}" ${e.minor ? 'checked' : ''} data-act="eminor" data-emp="${esc(e.id)}" aria-label="${esc(t('minor'))}"></td>`;
+}
+function empDetails(e) {
+  const rs = roles();
+  const roleH = rs.length ? rs.map(r => `<label class="chk"><input type="checkbox" data-act="erole" data-emp="${esc(e.id)}" data-role="${esc(r.id)}" ${hasRole(e, r.id) ? 'checked' : ''}> ${esc(r.name)}</label>`).join('') : `<span class="muted">${esc(t('noRolesYet'))}</span>`;
+  const fx = (e.fixed || []).map((f, i) => { const b = blocksFor(f.d).find(x => x.id === f.b); return `<span class="chip"><span>${esc(dayName(f.d))} ${esc(b ? blockShort(b) : '?')}</span><button data-act="fxdel" data-emp="${esc(e.id)}" data-i="${i}" aria-label="${esc(t('delete'))}">×</button></span>`; }).join('') || `<span class="muted">${esc(t('noFixed'))}</span>`;
+  const opts = []; for (let d = 0; d < 7; d++) blocksFor(d).forEach(b => opts.push(`<option value="${d}|${esc(b.id)}">${esc(dayName(d))} ${esc(blockLabel(b))}</option>`));
+  const pref = ['', 'am', 'pm', 'night'].map((p, i) => `<option value="${p}" ${(e.pref || '') === p ? 'selected' : ''}>${esc(t(['prefNone', 'prefAm', 'prefPm', 'prefNight'][i]))}</option>`).join('');
+  return `<tr class="empdet"><td colspan="12"><div class="det">
+    <div class="det-row"><span class="det-l">${esc(t('empRoles'))}</span><div class="det-v">${roleH}</div></div>
+    <div class="det-row"><span class="det-l">${esc(t('fixedShifts'))}</span><div class="det-v"><div class="chips">${fx}</div><span class="edit-only" style="display:inline-flex;gap:6px"><select id="fxs-${esc(e.id)}" aria-label="${esc(t('fixedShifts'))}">${opts.join('')}</select><button class="btn small" data-act="fxadd" data-emp="${esc(e.id)}">${esc(t('addFixed'))}</button></span><small class="muted">${esc(t('fixedHelp'))}</small></div></div>
+    <div class="det-row"><span class="det-l">${esc(t('pref'))}</span><div class="det-v"><select id="ep-${esc(e.id)}" data-act="epref" data-emp="${esc(e.id)}" aria-label="${esc(t('pref'))}">${pref}</select></div></div>
+  </div></td></tr>`;
+}
+function renderRolesPanel() {
+  const rs = roles();
+  let h = `<div class="panel" style="margin-top:16px"><div class="panel-head"><h2>${esc(t('rolesTitle'))}</h2></div><div class="panel-body muted" style="font-size:12px;padding-bottom:0">${esc(t('rolesHelp'))}</div>`;
+  if (!rs.length) h += `<div class="panel-body muted" style="font-size:13px">${esc(t('noRoles'))}</div>`;
+  else h += `<div class="scroller"><table class="list"><thead><tr><th>${esc(t('roleName'))}</th><th>${esc(t('roleMin'))}</th><th class="edit-only"></th></tr></thead><tbody>${rs.map(r => `<tr><td><input type="text" id="rn-${esc(r.id)}" value="${esc(r.name)}" data-act="rolename" data-role="${esc(r.id)}" aria-label="${esc(t('roleName'))}"></td><td><input type="number" class="num" id="rm-${esc(r.id)}" min="1" max="10" value="${Number(r.min) || 1}" data-act="rolemin" data-role="${esc(r.id)}" aria-label="${esc(t('roleMin'))}"></td><td class="edit-only" style="text-align:right"><button class="btn small danger" data-act="roledel" data-role="${esc(r.id)}">${esc(t('delete'))}</button></td></tr>`).join('')}</tbody></table></div>`;
+  h += `<div class="panel-body edit-only" style="border-top:1px solid var(--line)"><form class="form-row" data-act="addrole"><label class="field">${esc(t('roleName'))}<input id="newRole" type="text" required autocomplete="off" placeholder="${esc(t('rolePh'))}" style="width:200px"></label><button class="btn primary" type="submit">${esc(t('addRole'))}</button></form></div></div>`;
+  return h;
+}
+const BATON_SVG = (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1f4fd1"/><rect x="11" y="20" width="31" height="10" rx="5" fill="#fff"/><rect x="22" y="34" width="31" height="10" rx="5" fill="#f5b83d"/></svg>`;
+const needsOnboarding = () => S.mode !== 'loading' && S.loaded.config && S.loaded.employees && !S.readOnly && !cfg().onboarded && !S.employees.length;
+function renderOnboarding() {
+  const c = S.obCountry || (S.lang === 'ja' ? 'jp' : 'es');
+  const lang = (k, l) => `<button data-act="oblang" data-lang="${k}" aria-pressed="${S.lang === k}">${l}</button>`;
+  const card = (k, flag) => `<button class="ob-c ${c === k ? 'on' : ''}" data-act="obc" data-c="${k}" aria-pressed="${c === k}"><span class="ob-flag ${flag}"></span><b>${esc(t(k === 'es' ? 'countryES' : 'countryJP'))}</b><small>${esc(t(k === 'es' ? 'obES' : 'obJP'))}</small></button>`;
+  return `<div class="ob"><div class="ob-card">
+    <div class="ob-logo">${BATON_SVG(64)}</div>
+    <h1 class="ob-title">Relevo</h1>
+    <p class="ob-sub">${esc(t('obTag'))}</p>
+    <div class="ob-langs" role="group" aria-label="${esc(t('language'))}">${lang('es', 'Español')}${lang('en', 'English')}${lang('ja', '日本語')}</div>
+    <h2 class="ob-q">${esc(t('obQ'))}</h2>
+    <div class="ob-countries">${card('es', 'flag-es')}${card('jp', 'flag-jp')}</div>
+    <button class="btn primary ob-go" data-act="obgo">${esc(t('obStart'))} →</button>
+    <p class="ob-note">${esc(t('obNote'))}</p>
+  </div></div>`;
+}
+function renderTeam() {
+  let html = `<div class="panel"><div class="panel-head"><h2>${esc(t('teamTitle'))}</h2><span class="muted num">${S.employees.length}</span></div>`;
+  if (!S.employees.length) html += `<div class="empty"><b>${esc(t('noEmployees'))}</b><span>${esc(t('noEmployeesHint'))}</span></div>`;
+  else {
+    html += `<div class="scroller"><table class="list"><thead><tr><th>${esc(t('name'))}</th><th>${esc(t(isJP() ? 'hoursWeekJP' : 'hoursWeek'))}</th>${isJP() ? `<th>${esc(t('empType'))}</th><th>${esc(t('wage'))}</th><th>${esc(t('annualCap'))}</th><th>${esc(t('minor'))}</th>` : ''}<th>${esc(t('status'))}</th><th class="edit-only"></th></tr></thead><tbody>`;
+    for (const e of S.employees) {
+      const del = S.pendingDelete === e.id;
+      html += `<tr><td><input type="text" id="en-${esc(e.id)}" value="${esc(e.name)}" data-act="ename" data-emp="${esc(e.id)}" aria-label="${esc(t('name'))}"></td>
+        <td><input type="number" class="num" id="eh-${esc(e.id)}" value="${e.hours}" min="0" max="40" step="0.5" data-act="ehours" data-emp="${esc(e.id)}" aria-label="${esc(t('hoursWeek'))}"></td>${isJP() ? jpCells(e) : ''}
+        <td><button class="pill ${e.active !== false ? 'on' : ''}" style="border:0;cursor:pointer" data-act="eactive" data-emp="${esc(e.id)}">${esc(e.active !== false ? t('active') : t('inactive'))}</button></td>
+        <td style="text-align:right;white-space:nowrap"><button class="btn small" data-act="edet" data-emp="${esc(e.id)}" aria-expanded="${S.openEmp === e.id}">${esc(t('details'))} ${S.openEmp === e.id ? '▴' : '▾'}</button> <button class="btn small danger edit-only" data-act="edel" data-emp="${esc(e.id)}">${esc(del ? t('confirmDelete') : t('delete'))}</button></td></tr>${S.openEmp === e.id ? empDetails(e) : ''}`;
+    }
+    html += `</tbody></table></div>`;
+    if (isJP()) html += `<div class="panel-body muted" style="font-size:12px;border-top:1px solid var(--line)">${esc(t('capHint'))}</div>`;
+  }
+  html += `<div class="panel-body edit-only" style="border-top:1px solid var(--line)"><form id="addForm" class="form-row" data-act="addemp">
+    <label class="field">${esc(t('newName'))}<input id="newName" type="text" required autocomplete="off" style="width:200px"></label>
+    <label class="field">${esc(t('newHours'))}<input id="newHours" type="number" min="1" max="40" step="0.5" value="20" required></label>
+    <button class="btn primary" type="submit">${esc(t('addBtn'))}</button></form></div></div>`;
+  return html;
+}
+function renderSettings() {
+  const c = cfg();
+  let html = `<div class="two"><div class="panel"><div class="panel-head"><h2>${esc(t('opening'))}</h2><span class="muted" style="font-size:12px">${esc(t('timeHint'))}</span></div>
+    <div class="panel-body muted" style="font-size:12px;padding-bottom:0">${esc(t('openingHelp'))}</div>
+    <div class="scroller"><table class="list hrs"><tbody>`;
+  for (let d = 0; d < 7; d++) {
+    const bs = blocksFor(d);
+    html += `<tr><th style="white-space:nowrap;vertical-align:top;padding-top:12px">${esc(dayName(d, false))}</th><td><div class="ranges">`;
+    bs.forEach((b, i) => { html += `<div class="rng"><input class="tm" type="text" inputmode="numeric" id="hs-${d}-${i}" value="${esc(b.start)}" data-act="hs" data-day="${d}" data-i="${i}" aria-label="${esc(t('start'))}"><span class="sep">–</span><input class="tm" type="text" inputmode="numeric" id="he-${d}-${i}" value="${esc(b.end)}" data-act="he" data-day="${d}" data-i="${i}" aria-label="${esc(t('end'))}"><span class="muted num" style="font-size:11px;margin-left:4px;white-space:nowrap">${fmtH((blockRange(b)[1] - blockRange(b)[0]) / 60)} ${t('hoursUnit')}${blockRange(b)[1] > 1440 ? ' ↷' : ''}</span><button data-act="hdel" data-day="${d}" data-i="${i}" aria-label="${esc(t('delete'))}">×</button></div>`; });
+    html += `<div class="rngfoot">${bs.length ? '' : `<span class="free-lbl">${esc(t('closedDay'))}</span>`}<span class="edit-only" style="display:flex;gap:6px;flex-wrap:wrap">${bs.length < 4 ? `<button data-act="hadd" data-day="${d}">+ ${esc(t('addBlock'))}</button>` : `<span class="muted">${esc(t('maxBlocks'))}</span>`}<button data-act="hcopy" data-day="${d}">${esc(t('copyToAll'))} →</button></span></div></div></td></tr>`;
+  }
+  html += `</tbody></table></div></div>`;
+  const r = c.rules;
+  html += `<div class="panel"><div class="panel-head"><h2>${esc(t('rules'))}</h2></div><div class="panel-body" style="display:grid;gap:12px">
+    <label class="field">${esc(t('country'))}<select id="r-country" data-act="rulestr" data-rule="country"><option value="es" ${!isJP() ? 'selected' : ''}>${esc(t('countryES'))}</option><option value="jp" ${isJP() ? 'selected' : ''}>${esc(t('countryJP'))}</option></select></label>
+    <label class="field">${esc(t('period'))}<select id="r-period" data-act="rulestr" data-rule="period"><option value="week" ${periodKind() === 'week' ? 'selected' : ''}>${esc(t('pWeek'))}</option><option value="half" ${periodKind() === 'half' ? 'selected' : ''}>${esc(t('pHalf'))}</option><option value="month" ${periodKind() === 'month' ? 'selected' : ''}>${esc(t('pMonth'))}</option></select></label>
+    ${isJP() ? `<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="r-small" ${r.smallBiz ? 'checked' : ''} data-act="rulebool" data-rule="smallBiz" style="margin-top:3px"><span>${esc(t('smallBiz'))}</span></label>` : ''}
+    <label class="field">${esc(t('maxDays'))}<input type="number" id="r-days" min="1" max="7" value="${r.maxDaysPerWeek}" data-act="rule" data-rule="maxDaysPerWeek"></label>
+    <label class="field">${esc(t('maxBlocksDay'))}<input type="number" id="r-blocks" min="1" max="4" value="${r.maxBlocksPerDay}" data-act="rule" data-rule="maxBlocksPerDay"></label>
+    <label class="field">${esc(t('maxHoursDay'))}<input type="number" id="r-hours" min="1" max="12" step="0.5" value="${r.maxHoursPerDay}" data-act="rule" data-rule="maxHoursPerDay"></label>
+    <label class="field">${esc(t('shiftLen'))}<input type="number" id="r-len" min="2" max="12" step="0.5" value="${r.shiftLength || 8}" data-act="rule" data-rule="shiftLength"></label>
+    <p class="muted" style="margin:0;font-size:12px">${esc(t('shiftLenHint'))}</p>
+    <label class="field">${esc(t('minShift'))}<input type="number" id="r-min" min="1" max="8" step="0.5" value="${r.minShift || 3}" data-act="rule" data-rule="minShift"></label>
+    <p class="muted" style="margin:0;font-size:12px">${esc(t('minShiftHint'))}</p>
+    <label class="field">${esc(t('minRest'))}<input type="number" id="r-rest" min="0" max="24" step="1" value="${minRestH()}" data-act="rulenum" data-rule="minRest"></label>
+    <p class="muted" style="margin:0;font-size:12px">${esc(t('minRestHint'))}</p>
+    <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="r-wkend" ${r.weekendFair !== false ? 'checked' : ''} data-act="rulebool" data-rule="weekendFair" style="margin-top:3px"><span>${esc(t('weekendFair'))}</span></label>
+    <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="r-fill" ${r.fillContract !== false ? 'checked' : ''} data-act="rulebool" data-rule="fillContract" style="margin-top:3px"><span>${esc(t('fillContract'))}</span></label>
+    <p class="muted" style="margin:0;font-size:12px">${esc(t(isJP() ? 'rulesHintJP' : 'rulesHint'))}</p>
+  </div></div></div>`;
+  html += renderRolesPanel();
+  if (S.mode === 'local') html += `<div class="panel"><div class="panel-head"><h2>${esc(t('backupTitle'))}</h2></div><div class="panel-body" style="display:grid;gap:12px">
+    <p class="muted" style="margin:0;font-size:13px">${esc(t('backupHelp'))}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="bkdown">${esc(t('backupDown'))}</button><button class="btn" data-act="bkup">${esc(t('backupUp'))}</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+  </div></div>`;
+  return html;
+}
+function downloadBackup() {
+  const data = JSON.stringify({ app: 'relevo', v: 1, savedAt: new Date().toISOString(), data: local }, null, 1);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  a.download = `relevo-${iso(new Date())}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function restoreBackup(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    let o = null; try { o = JSON.parse(rd.result); } catch (e) {}
+    const d = o && o.app === 'relevo' && o.data;
+    if (!d || typeof d !== 'object' || typeof d.employees !== 'object' || typeof d.weeks !== 'object') { toast(t('backupBad')); return; }
+    if (!confirm(t('backupConfirm'))) return;
+    local = { config: d.config || null, employees: d.employees || {}, weeks: d.weeks || {} }; saveLocal();
+    try { localStorage.setItem('ct_tab', 'schedule'); } catch (e) {}
+    location.reload();
+  };
+  rd.readAsText(file);
+}
+
+function renderEvents() {
+  const evs = events().slice().sort((a, b) => a.d - b.d || toMin(a.s) - toMin(b.s));
+  const dayOpts = (sel) => [0, 1, 2, 3, 4, 5, 6].filter(d => inPeriod(S.weekId, d) || d === sel).map(d => `<option value="${d}" ${d === sel ? 'selected' : ''}>${esc(dayName(d))} ${dayDate(d).getDate()}</option>`).join('');
+  let html = `<div class="banner info">${esc(t('eventsHelp'))}</div><div class="panel"><div class="panel-head"><h2>${esc(t('eventsTitle'))}</h2><span class="muted num">${evs.length}</span></div>`;
+  if (!evs.length) html += `<div class="empty"><b>${esc(t('noEvents'))}</b></div>`;
+  else {
+    html += `<div class="scroller"><table class="list evlist"><thead><tr><th>${esc(t('evDay'))}</th><th>${esc(t('evStart'))}</th><th>${esc(t('evEnd'))}</th><th>${esc(t('evWhat'))}</th><th>${esc(t('evMode'))}</th><th>${esc(t('evN'))}</th><th class="edit-only"></th></tr></thead><tbody>`;
+    for (const ev of evs) {
+      html += `<tr><td><select id="evd-${esc(ev.id)}" data-act="evd" data-ev="${esc(ev.id)}">${dayOpts(ev.d)}</select></td>
+        <td><input type="text" class="num" inputmode="numeric" id="evs-${esc(ev.id)}" value="${esc(ev.s)}" data-act="evs" data-ev="${esc(ev.id)}" style="width:72px"></td>
+        <td><input type="text" class="num" inputmode="numeric" id="eve-${esc(ev.id)}" value="${esc(ev.e)}" data-act="eve" data-ev="${esc(ev.id)}" style="width:72px"></td>
+        <td><input type="text" id="evt-${esc(ev.id)}" value="${esc(ev.title || '')}" data-act="evt" data-ev="${esc(ev.id)}" placeholder="${esc(t('evExample'))}" style="min-width:160px"></td>
+        <td><select id="evm-${esc(ev.id)}" data-act="evm" data-ev="${esc(ev.id)}"><option value="min" ${ev.mode !== 'add' ? 'selected' : ''}>${esc(t('evMin'))}</option><option value="add" ${ev.mode === 'add' ? 'selected' : ''}>${esc(t('evAdd'))}</option></select></td>
+        <td><input type="number" class="num" min="0" max="50" id="evn-${esc(ev.id)}" value="${ev.n}" data-act="evn" data-ev="${esc(ev.id)}"></td>
+        <td class="edit-only" style="text-align:right"><button class="btn small danger" data-act="evdel" data-ev="${esc(ev.id)}">${esc(t('delete'))}</button></td></tr>`;
+    }
+    html += `</tbody></table></div>`;
+  }
+  html += `<div class="panel-body edit-only" style="border-top:1px solid var(--line)"><form id="evForm-${S.weekId}" class="form-row" data-act="addev">
+    <label class="field">${esc(t('evDay'))}<select id="nevd-${S.weekId}" name="nevd">${dayOpts(activeDays().includes(4) ? 4 : activeDays()[0])}</select></label>
+    <label class="field">${esc(t('evStart'))}<input id="nevs-${S.weekId}" name="nevs" type="text" inputmode="numeric" value="21:00" style="width:84px"></label>
+    <label class="field">${esc(t('evEnd'))}<input id="neve-${S.weekId}" name="neve" type="text" inputmode="numeric" value="23:00" style="width:84px"></label>
+    <label class="field">${esc(t('evWhat'))}<input id="nevt-${S.weekId}" name="nevt" type="text" placeholder="${esc(t('evExample'))}" style="width:200px"></label>
+    <label class="field">${esc(t('evMode'))}<select id="nevm-${S.weekId}" name="nevm"><option value="min">${esc(t('evMin'))}</option><option value="add">${esc(t('evAdd'))}</option></select></label>
+    <label class="field">${esc(t('evN'))}<input id="nevn-${S.weekId}" name="nevn" type="number" min="0" max="50" value="3"></label>
+    <button class="btn primary" type="submit">${esc(t('addEvent'))}</button></form></div></div>`;
+  return html;
+}
+
+/* ---------- events ---------- */
+document.getElementById('langSel').addEventListener('change', e => { S.lang = e.target.value; try { localStorage.setItem('ct_lang', S.lang); } catch (x) {} render(); });
+document.addEventListener('click', e => {
+  const tab = e.target.closest('.tab'); if (tab) { S.tab = tab.dataset.tab; try { localStorage.setItem('ct_tab', S.tab); } catch (x) {} S.pendingDelete = null; render(); return; }
+  const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT' || el.tagName === 'FORM') return;
+  { const sec = el.closest('[data-wk]'); if (sec) useWeek(sec.dataset.wk); }
+  const a = el.dataset.act; const ds = el.dataset;
+  if (a === 'prev') shiftPeriod(-1);
+  else if (a === 'next') shiftPeriod(1);
+  else if (a === 'today') setAnchor(iso(new Date()));
+  else if (a === 'copy') copyScheduleText();
+  else if (a === 'bkdown') downloadBackup();
+  else if (a === 'bkup') document.getElementById('bkFile').click();
+  else if (a === 'gototeam') { S.tab = 'team'; render(); }
+  else if (a === 'gotoneeds') { S.tab = 'needs'; render(); }
+  else if (a === 'gotoevents') { S.tab = 'events'; render(); }
+  else if (a === 'tlday') { S.tlDay = Number(ds.day); S.tlWeek = ds.tw || S.weekId; render(); }
+  else if (a === 'edet') { S.openEmp = S.openEmp === ds.emp ? null : ds.emp; render(); }
+  else if (a === 'oblang') { S.lang = ds.lang; try { localStorage.setItem('ct_lang', S.lang); } catch (x) {} render(); }
+  else if (a === 'obc') { S.obCountry = ds.c; render(); }
+  else if (S.readOnly) return;
+  else if (a === 'generate') doGenerate();
+  else if (a === 'obgo') {
+    const c = S.obCountry || (S.lang === 'ja' ? 'jp' : 'es'); const r = S.config.rules;
+    r.country = c; r.period = c === 'jp' ? 'month' : 'week'; if (c === 'jp' && Number(r.maxHoursPerDay) > 8) r.maxHoursPerDay = 8;
+    S.config.onboarded = true; S.tab = 'team'; try { localStorage.setItem('ct_tab', 'team'); } catch (x) {} saveConfig(); subscribePeriod(); render();
+  }
+  else if (a === 'roledel') { S.config.roles = roles().filter(r => r.id !== ds.role); for (const e of S.employees) if ((e.roles || []).includes(ds.role)) { e.roles = e.roles.filter(x => x !== ds.role); saveEmployee(e); } saveConfig(); }
+  else if (a === 'fxadd') { const emp = empById(ds.emp); const sel = document.getElementById('fxs-' + ds.emp); if (emp && sel && sel.value) { const [d, b] = sel.value.split('|'); emp.fixed = (emp.fixed || []).filter(f => !(f.d === Number(d) && f.b === b)).concat([{ d: Number(d), b }]); saveEmployee(emp); } }
+  else if (a === 'fxdel') { const emp = empById(ds.emp); if (emp) { emp.fixed = (emp.fixed || []).filter((_, i) => i !== Number(ds.i)); saveEmployee(emp); } }
+  else if (a === 'rmblk') { const b = blocksFor(Number(ds.day)).find(x => x.id === ds.block); if (b) removeFromBlock(Number(ds.day), b, ds.emp); }
+  else if (a === 'rdel') { const rs = empRanges(ds.emp, Number(ds.day)).slice(); rs.splice(Number(ds.i), 1); setRanges(ds.emp, Number(ds.day), rs); }
+  else if (a === 'radd') addRange(ds.emp, Number(ds.day));
+  else if (a === 'unp') toggleUnavailPreset(ds.emp, Number(ds.day), ds.key);
+  else if (a === 'uadd') { const l = unavailList(ds.emp, Number(ds.day)).slice(); l.push({ s: '10:00', e: '14:00' }); setUnavail(ds.emp, Number(ds.day), l); }
+  else if (a === 'udel') { const l = unavailList(ds.emp, Number(ds.day)).slice(); l.splice(Number(ds.i), 1); setUnavail(ds.emp, Number(ds.day), l); }
+  else if (a === 'evdel') { ensureWeek(); S.week.events = events().filter(x => x.id !== ds.ev); saveWeek(); }
+  else if (a === 'copyprev') { const prevId = iso(addDays(parseIso(S.weekId), -7)); const load = S.mode === 'local' ? Promise.resolve(local.weeks[prevId] || null) : db.doc('weeks/' + prevId).get().then(s => s.exists ? s.data() : null); load.then(p => { ensureNeeds(); S.week.needs = Object.assign({}, p && p.needs ? p.needs : cfg().defaultNeeds || {}); saveWeek(); toast(t('applied')); }); }
+  else if (a === 'usetpl') { ensureWeek(); delete S.week.needs; saveWeek(); toast(t('applied')); }
+  else if (a === 'savetpl') { const n = {}; for (let d = 0; d < 7; d++) for (const b of blocksFor(d)) n[d + '_' + b.id] = needFor(d + '_' + b.id); S.config.defaultNeeds = n; saveConfig(); toast(t('templateSaved')); }
+  else if (a === 'eactive') { const emp = empById(ds.emp); if (emp) { emp.active = emp.active === false; saveEmployee(emp); } }
+  else if (a === 'edel') { if (S.pendingDelete === ds.emp) { S.pendingDelete = null; queueDelete('employees/' + ds.emp); S.employees = S.employees.filter(x => x.id !== ds.emp); render(); } else { S.pendingDelete = ds.emp; render(); } }
+  else if (a === 'hadd') { const d = Number(ds.day); const list = (S.config.days[d] ||= []); if (list.length >= 4) return; const last = list[list.length - 1]; const s = last ? minLabel(blockRange(last)[1] + 60) : '09:00'; const en = minLabel(toMin(s) + 300); const id = newId('b'); list.push({ id, start: s, end: en }); (S.config.defaultNeeds ||= {})[d + '_' + id] = 1; saveConfig(); }
+  else if (a === 'hdel') { const d = Number(ds.day); const list = S.config.days[d] || []; list.splice(Number(ds.i), 1); saveConfig(); }
+  else if (a === 'hcopy') { const d = Number(ds.day); const src = S.config.days[d] || []; const dn = (S.config.defaultNeeds ||= {}); for (let d2 = 0; d2 < 7; d2++) { if (d2 === d) continue; S.config.days[d2] = src.map(b => ({ id: b.id, start: b.start, end: b.end })); for (const b of src) if (dn[d2 + '_' + b.id] == null) dn[d2 + '_' + b.id] = dn[d + '_' + b.id] ?? 1; } saveConfig(); toast(t('applied')); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'bkFile') { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) restoreBackup(f); return; }
+  const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act; const ds = el.dataset;
+  { const sec = el.closest('[data-wk]'); if (sec) useWeek(sec.dataset.wk); }
+  if (S.readOnly) { render(); return; }
+  if (a === 'addblk') { const b = blocksFor(Number(ds.day)).find(x => x.id === ds.block); if (el.value && b) addToBlock(Number(ds.day), b, el.value); el.value = ''; }
+  else if (a === 'rs' || a === 're') { const v = parseTime(el.value); if (!v) { el.classList.add('err'); return; } const rs = empRanges(ds.emp, Number(ds.day)).map(r => ({ ...r })); const r = rs[Number(ds.i)]; if (!r) return; r[a === 'rs' ? 's' : 'e'] = v; if (r.s === r.e) { el.classList.add('err'); return; } setRanges(ds.emp, Number(ds.day), rs); }
+  else if (a === 'us' || a === 'ue') { const v = parseTime(el.value); if (!v) { el.classList.add('err'); return; } const l = unavailList(ds.emp, Number(ds.day)).map(r => ({ ...r })); const r = l[Number(ds.i)]; if (!r) return; r[a === 'us' ? 's' : 'e'] = v; setUnavail(ds.emp, Number(ds.day), l); }
+  else if (a === 'evd' || a === 'evs' || a === 'eve' || a === 'evt' || a === 'evm' || a === 'evn') { ensureWeek(); const ev = events().find(x => x.id === ds.ev); if (!ev) return; if (a === 'evd') ev.d = Number(el.value); else if (a === 'evs' || a === 'eve') { const v = parseTime(el.value); if (!v) { el.classList.add('err'); return; } ev[a === 'evs' ? 's' : 'e'] = v; } else if (a === 'evt') ev.title = el.value.trim(); else if (a === 'evm') ev.mode = el.value; else ev.n = Math.max(0, Math.min(50, Number(el.value) || 0)); saveWeek(); }
+  else if (a === 'ehours') { const emp = empById(ds.emp); if (emp) { emp.hours = Math.max(0, Number(el.value) || 0); saveEmployee(emp); } }
+  else if (a === 'ename') { const emp = empById(ds.emp); if (emp && el.value.trim()) { emp.name = el.value.trim(); saveEmployee(emp); } }
+  else if (a === 'hs' || a === 'he') { const v = parseTime(el.value); const b = (S.config.days[Number(ds.day)] || [])[Number(ds.i)]; if (!v || !b) { el.classList.add('err'); return; } const nb = Object.assign({}, b, { [a === 'hs' ? 'start' : 'end']: v }); if (nb.start === nb.end) { el.classList.add('err'); return; } Object.assign(b, nb); saveConfig(); }
+  else if (a === 'rule') { S.config.rules[ds.rule] = Number(el.value) || S.config.rules[ds.rule]; saveConfig(); }
+  else if (a === 'rulenum') { const v = Number(el.value); S.config.rules[ds.rule] = v >= 0 ? v : 0; saveConfig(); }
+  else if (a === 'rulebool') { S.config.rules[ds.rule] = el.checked; saveConfig(); }
+  else if (a === 'erole') { const emp = empById(ds.emp); if (emp) { const set = new Set(emp.roles || []); if (el.checked) set.add(ds.role); else set.delete(ds.role); emp.roles = [...set]; saveEmployee(emp); } }
+  else if (a === 'epref') { const emp = empById(ds.emp); if (emp) { emp.pref = el.value || null; saveEmployee(emp); } }
+  else if (a === 'rolename' || a === 'rolemin') { const r = roles().find(x => x.id === ds.role); if (r) { if (a === 'rolename') { if (el.value.trim()) r.name = el.value.trim(); } else r.min = Math.max(1, Math.min(10, Number(el.value) || 1)); saveConfig(); } }
+  else if (a === 'rulestr') {
+    S.config.rules[ds.rule] = el.value;
+    if (ds.rule === 'country' && el.value === 'jp' && Number(S.config.rules.maxHoursPerDay) > 8) S.config.rules.maxHoursPerDay = 8;
+    saveConfig(); if (ds.rule === 'period') { S.tlWeek = null; subscribePeriod(); render(); }
+  }
+  else if (a === 'etype' || a === 'ewage' || a === 'ecap' || a === 'eminor') {
+    const emp = empById(ds.emp); if (!emp) return;
+    if (a === 'etype') emp.type = el.value; else if (a === 'eminor') emp.minor = el.checked;
+    else { const v = Number(el.value); emp[a === 'ewage' ? 'wage' : 'annualCap'] = el.value === '' || !(v >= 0) ? null : v; }
+    saveEmployee(emp);
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('tm')) { e.preventDefault(); e.target.blur(); } });
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-act="need"]'); if (!el || S.readOnly) return;
+  { const sec = el.closest('[data-wk]'); if (sec) useWeek(sec.dataset.wk); }
+  setNeed(el.dataset.key, el.value);
+});
+document.addEventListener('submit', e => {
+  const fe = e.target.closest('form[data-act="addev"]');
+  if (fe) { const sec = fe.closest('[data-wk]'); if (sec) useWeek(sec.dataset.wk); }
+  if (fe) {
+    e.preventDefault(); if (S.readOnly) return;
+    const s = parseTime(fe.querySelector('[name=nevs]').value), en = parseTime(fe.querySelector('[name=neve]').value); if (!s || !en || s === en) return;
+    ensureWeek(); (S.week.events ||= []).push({ id: newId('ev'), d: Number(fe.querySelector('[name=nevd]').value), s, e: en, title: fe.querySelector('[name=nevt]').value.trim(), mode: fe.querySelector('[name=nevm]').value, n: Math.max(0, Math.min(50, Number(fe.querySelector('[name=nevn]').value) || 0)) });
+    saveWeek(); return;
+  }
+  const fr = e.target.closest('form[data-act="addrole"]');
+  if (fr) { e.preventDefault(); if (S.readOnly) return; const nm = document.getElementById('newRole').value.trim(); if (!nm) return; S.config.roles = roles().concat([{ id: newId('r'), name: nm, min: 1 }]); saveConfig(); return; }
+  const f = e.target.closest('form[data-act="addemp"]'); if (!f) return; e.preventDefault(); if (S.readOnly) return;
+  const name = document.getElementById('newName').value.trim(); const hours = Number(document.getElementById('newHours').value);
+  if (!name || !(hours > 0)) return;
+  const emp = { id: newId('e'), name, hours, active: true, order: S.employees.length, ...(isJP() ? { type: 'part' } : {}) };
+  S.employees.push(emp); saveEmployee(emp);
+  document.getElementById('newName').value = ''; document.getElementById('newName').focus();
+});
+boot();
+</script>
+
+</body></html>

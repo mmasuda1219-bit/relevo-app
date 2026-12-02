@@ -1,6 +1,6 @@
 // Relevo offline support. The page is fetched from the network first (so updates arrive on the next visit)
 // and falls back to the cached copy when there is no connection. Built by web/build.py.
-const CACHE = 'relevo-751664e90cf4';
+const CACHE = 'relevo-00dad5a9d80e';
 const FILES = ["./", "fonts/LICENSE-bricolage.txt", "fonts/LICENSE-inter.txt", "fonts/bricolage-500.woff2", "fonts/bricolage-700.woff2", "fonts/inter-400.woff2", "fonts/inter-500.woff2", "fonts/inter-600.woff2", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "index.html", "legal.html", "manifest.webmanifest"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
